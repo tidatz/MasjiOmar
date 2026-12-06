@@ -2,6 +2,8 @@
 
 Project kamili ya ukurasa wa wasikilizaji, API, database na usimamizi wa redio ya **Masjid Omar Bin Khatwaab**. Inatumia logo halisi iliyotolewa na mmiliki, rangi za krimu/dhahabu na UI ya neumorphism.
 
+**Njia kuu ya deployment ni Netlify kupitia GitHub, Netlify Functions na Netlify Database (PostgreSQL).** Toleo la Node + SQLite bado lipo kwa kompyuta ya development au VPS/Docker. Njia hizi mbili zinatumia frontend na API paths zilezile, lakini database na namna ya kuunda admin wa kwanza vinatofautiana.
+
 ## Njia za kuingia
 
 | Sehemu | URL baada ya deployment ya domain |
@@ -11,19 +13,21 @@ Project kamili ya ukurasa wa wasikilizaji, API, database na usimamizi wa redio y
 
 Msimamizi anaandika URL kwenye address bar ya browser. Ukurasa wa wasikilizaji hauna link ya admin. `/supadmin` ina login; kujua URL hakutoi ruhusa za kusoma au kubadilisha data.
 
-**Source code hii haijachapisha au kuunganisha domain yenyewe.** Domain itaonyesha project baada ya hosting na DNS kusanidiwa.
+**README hii inaelezea configuration na hatua za deployment; haithibitishi kuwa deployment au DNS imekamilika.** Tumia matokeo halisi ya Netlify Deploys na ukaguzi wa domain kuthibitisha hali ya tovuti.
 
 ## Kilichopo
 
 - Radio player ya sauti, mawimbi yanayofuata hali ya kucheza, Play/Pause, sauti/mute, retry na player ndogo wakati wa kusogeza ukurasa.
 - Taarifa za mada, kitabu/mzungumzaji, aina ya maudhui na tangazo fupi, zinazobadilishwa na Super Admin.
 - Ratiba ya kila siku, siku za wiki au tarehe maalumu.
-- Maoni ya pamoja yanayohifadhiwa SQLite; mapya yanasubiri idhini kabla ya kuonekana hadharani.
+- Maoni ya pamoja yanayohifadhiwa PostgreSQL kwenye Netlify au SQLite kwenye Node/VPS; mapya yanasubiri idhini kabla ya kuonekana hadharani.
 - Dashboard ya takwimu halisi za maoni na ratiba pamoja na historia ya shughuli.
 - Login, logout, password preview, kubadilisha password na kufuta sessions zote baada ya password change/reset.
 - Password hashing, server-side sessions, CSRF, Origin checks, rate limits na validation ya API.
-- CLI ya kuunda admin wa kwanza, kurejesha nenosiri na kutengeneza backup.
-- Docker + Caddy kwa deployment ya HTTPS; Icecast ya hiari kwa seva ya sauti.
+- Setup ya admin wa kwanza kupitia `/supadmin` kwenye Netlify, yenye ufunguo wa siri wa mmiliki.
+- CLI ya kuunda admin, kurejesha nenosiri na kutengeneza backup kwa toleo la SQLite.
+- Deployment ya Netlify yenye Functions na PostgreSQL; Docker + Caddy kama chaguo la VPS.
+- Icecast ya hiari kwa seva tofauti ya sauti kwenye VPS.
 
 ## Teknolojia na mahitaji
 
@@ -31,34 +35,72 @@ Msimamizi anaandika URL kwenye address bar ya browser. Ukurasa wa wasikilizaji h
 |---|---|
 | Frontend | HTML, CSS, JavaScript; hakuna framework/CDN |
 | Backend | Node.js **24 LTS** (`>=24 <25`) |
-| Database | SQLite kupitia `node:sqlite`, migration inaanza kiotomatiki |
+| Database ya Netlify | PostgreSQL kupitia `@netlify/database` **2.0.4**, pamoja na SQL migrations |
+| Database ya Node/VPS | SQLite kupitia `node:sqlite`, migration inaanza kiotomatiki |
 | Passwords | scrypt yenye random salt |
-| Hosting | Node process/container yenye disk ya kudumu |
-| HTTPS | Caddy katika Docker stack |
-| Sauti ya moja kwa moja | Stream iliyopo, au Icecast iliyojumuishwa kwa hiari |
+| Hosting kuu | Netlify: static frontend + serverless Functions + Netlify Database |
+| Hosting mbadala | Node process/container yenye disk ya kudumu kwa SQLite |
+| HTTPS | Netlify kwenye njia kuu; Caddy katika Docker stack |
+| Sauti ya moja kwa moja | External HTTPS stream; Icecast iliyojumuishwa inaweza kuendeshwa kwenye VPS |
 
-Hakuna npm runtime dependency na hakuna `npm install` inayohitajika. SQLite itumike kwenye **instance moja** ya app yenye volume ya kudumu. Faili la database lisiwe kwenye public directory, na lisitumike kama volume ya pamoja kwa replicas nyingi.
+Tumia `npm ci` kusakinisha dependencies zilizoainishwa kwenye lockfile. Build ya Netlify inahitaji SDK ya database na vifaa vya build vilivyo kwenye project. SQLite itumike kwenye **instance moja** ya Node/VPS app yenye volume ya kudumu. Faili la SQLite lisiwe kwenye public directory au kutegemewa kama database ya Netlify Functions.
 
-## Kuanza kwenye kompyuta
+## Deployment kuu: Netlify
+
+Project inayolengwa ni **`masjidomari`**, site ID `3ddf2ba8-8888-48b5-b8b8-1ca9ac39de3f`, ikiwa imeunganishwa na repository **`tidatz/MasjiOmar`**, branch **`main`**.
+
+`netlify.toml` ndiyo inaelekeza build na routes:
+
+| Setting | Thamani |
+|---|---|
+| Build command | `npm run build` |
+| Publish directory | `public` |
+| Functions directory | `netlify/functions` |
+| Node | 24 |
+| API | `/api/*`, kupitia Netlify Function ya project |
+| Super Admin | `/supadmin` |
+| Database | Netlify Database / PostgreSQL |
+| Migrations | `netlify/database/migrations/` |
+
+Hii inahitaji **Git-based build yenye Functions na database**. Kupakia folder la HTML kwenye Netlify Drop pekee hakujengi backend hii. Tumia repository iliyounganishwa ili Netlify ifanye build, iandae Function na itumie database/migrations za project.
+
+### Kuandaa Super Admin wa kwanza kwenye Netlify
+
+1. Katika Environment variables za project ya Netlify, weka **`MASJIOMAR_SETUP_TOKEN`**. Tumia thamani ya siri ya nasibu yenye angalau herufi 32; hex ya nasibu yenye herufi 64 ni chaguo linalofaa.
+2. Hakikisha variable hiyo inapatikana kwenye scope ya **Functions** au **all scopes**, katika deployment context unayotumia. Usiweke token hii kwenye GitHub, HTML, URL au `.env.example`.
+3. Anzisha deployment mpya baada ya kuweka au kubadilisha environment variable.
+4. Fungua `/supadmin` kwenye URL ya deployment inayofanya kazi. Kama hakuna admin na setup imeruhusiwa, utaona fomu ya kuandaa akaunti.
+5. Weka jina, email, nenosiri jipya, uthibitisho wa nenosiri na setup token. Kisha ingia kwa email na nenosiri ulilochagua.
+
+**Hakuna default email/password.** Setup token si nenosiri la account. Bila token inayokubalika, setup inabaki imefungwa. Baada ya admin kuundwa, endpoint haikubali kuunda admin mwingine kwa njia hii. `npm run setup` inaandaa **SQLite ya kompyuta/VPS**, si PostgreSQL ya Netlify.
+
+Wrapper hutumia URL/origin ya project inayotolewa na Netlify. `PUBLIC_ORIGIN` ni override ya hiari; usiiweke kuelekea custom domain ambayo bado haijaunganishwa. Kwa `masjidomar.online`, unganisha domain kwenye Netlify na fuata rekodi za DNS zinazotolewa na project yako.
+
+Netlify Database inapatikana kwenye mipango inayotumia credits, na matumizi yake yanaweza kutumia credits za compute/bandwidth. Hili si ahadi ya hosting isiyo na kikomo bila gharama. Angalia matumizi na eligibility ya akaunti yako. [Maelezo ya Netlify Database](https://docs.netlify.com/build/data-and-storage/netlify-database/).
+
+**Mwongozo wa hatua zote:** [docs/NETLIFY.md](docs/NETLIFY.md).
+
+## Kuanza kwenye kompyuta: Node + SQLite
 
 1. Sakinisha Node.js 24 LTS.
 2. Fungua terminal ndani ya folder la project.
-3. Nakili `.env.example` kwenda `.env`.
-4. Unda akaunti yako ya kwanza:
+3. Sakinisha dependencies kwa `npm ci`.
+4. Nakili `.env.example` kwenda `.env`.
+5. Unda akaunti ya database yako ya SQLite:
 
 ```sh
 npm run setup
 ```
 
-Utaulizwa jina, email, nenosiri na kurudia nenosiri. Nenosiri halionekani unapoliandika; tumia herufi 12–128. **Hakuna default email au password.** Hakuna public signup endpoint ya Super Admin.
+Utaulizwa jina, email, nenosiri na kurudia nenosiri. Nenosiri halionekani unapoliandika; tumia herufi 12–128. **Hakuna default email au password.** CLI hii haiundi akaunti kwenye Netlify Database. Kwenye njia ya Netlify, tumia setup inayolindwa na token iliyoelezwa hapo juu.
 
-5. Anzisha app:
+6. Anzisha app:
 
 ```sh
 npm start
 ```
 
-6. Fungua `http://localhost:3000` na `http://localhost:3000/supadmin`.
+7. Fungua `http://localhost:3000` na `http://localhost:3000/supadmin`.
 
 Kwa development yenye restart baada ya code kubadilika:
 
@@ -72,7 +114,7 @@ npm run dev
 
 ### 1. Ingia
 
-Andika `masjidomar.online/supadmin` kwenye address bar, kisha tumia email na password ulizounda wakati wa setup. Login page haifanyi password reset kwa email; mmiliki mwenye server access anaweza kutumia CLI iliyo chini.
+Andika `masjidomar.online/supadmin` kwenye address bar, kisha tumia email na password ulizounda wakati wa setup. Login page haifanyi password reset kwa email. Password change ya kawaida ipo kwenye Akaunti yangu. Kwa recovery, CLI iliyo chini ni ya SQLite pekee; akaunti ya Netlify inahitaji recovery inayofanywa na mmiliki mwenye access ya PostgreSQL/hosting.
 
 ### 2. Matangazo na mada
 
@@ -102,9 +144,9 @@ Badilisha jina la redio/msikiti, maelezo mafupi, timezone na tangazo. Logo ni as
 
 Kubadilisha password kunahitaji password ya sasa na kunafuta sessions zote za akaunti. Utahitaji kuingia tena.
 
-## Deployment kwenye masjidomar.online kwa Docker
+## Deployment mbadala: Node + SQLite kwenye VPS/Docker
 
-Unahitaji server yenye Docker Engine + Docker Compose, disk ya kudumu, na uwezo wa kusimamia DNS ya domain.
+Sehemu hii ni ya kuchagua **VPS badala ya Netlify kwa website na API**. Usihamishe DNS ya `masjidomar.online` kwenda VPS ikiwa website yako inapaswa kubaki Netlify. Unahitaji server yenye Docker Engine + Docker Compose, disk ya kudumu, na uwezo wa kusimamia DNS ya domain utakayotumia kwa stack hii.
 
 1. Pakia project kwenye server.
 2. Weka DNS `A` ya `masjidomar.online` kuelekea public IPv4 ya server. Ikiwa una `AAAA`, ihakikishe inaelekea IPv6 inayofanya kazi; usiache rekodi ya zamani isiyofanya kazi.
@@ -132,11 +174,11 @@ docker compose logs --tail=80 caddy
 
 Usitumie `docker compose down -v` isipokuwa unakusudia kufuta volumes zenye data. Mabadiliko ya code yanaweza kuwekwa kwa `docker compose up -d --build`; database inaendelea kwenye volume yake.
 
-### Hosting nyingine
+### Hosting nyingine ya Node + SQLite
 
 Tumia host inayoweza kuendesha Node 24 process na kuipa persistent disk. Weka `NODE_ENV=production`, `PUBLIC_ORIGIN=https://masjidomar.online` na `DATABASE_PATH` kwenye disk hiyo. Weka `TRUST_PROXY=true` tu nyuma ya reverse proxy unayoidhibiti ambayo ndiyo njia pekee ya kufikia app.
 
-Hii si package ya static HTML ya Netlify Drop. Inahitaji backend inayoendelea kuendeshwa na database ya kudumu. Frontend, API na `/supadmin` zimeandaliwa kutumika kwenye origin moja.
+Mahitaji haya ya Node process na persistent disk yanahusu toleo la **SQLite/VPS**. Kwenye Netlify, tumia Functions na PostgreSQL zilizoandaliwa kwenye project; hazitumii faili la SQLite la runtime. Frontend, API na `/supadmin` zinabaki kwenye origin moja katika njia zote mbili.
 
 ## Chaguo A: tumia stream URL uliyonayo
 
@@ -144,7 +186,9 @@ Weka direct HTTPS audio URL katika Super Admin → Matangazo na mada. Tumia form
 
 URL ya video ya YouTube, homepage au playlist inayohitaji programu nyingine si direct audio stream. URL isijumuishe login/password. Audio huanza baada ya msikilizaji kubonyeza Play.
 
-## Chaguo B: tumia Icecast iliyojumuishwa
+## Chaguo B la sauti: Icecast kwenye VPS
+
+**Icecast haiendeshwi ndani ya Netlify Functions.** Maelekezo ya compose hapa chini ni ya stack ya VPS. Website inayobaki Netlify inaweza kutumia listener URL ya audio server tofauti, kwa mfano host tofauti kama `radio.masjidomar.online` baada ya DNS/HTTPS yake kusanidiwa. Usidhani path ya `/radio/live.mp3` kwenye Netlify inarusha sauti bila audio server hiyo.
 
 Kutoka project root, tengeneza credentials binafsi:
 
@@ -205,7 +249,9 @@ Microphone/mixer/kompyuta au kifaa kingine ndicho chanzo cha audio. Icecast husa
 
 Icecast admin routes hazijawekwa hadharani kupitia Caddy. Login ya Super Admin ya website ni tofauti na source/admin credentials za Icecast. Audio server ina kikomo cha configuration cha listeners 200; uwezo halisi hutegemea server na bandwidth, hivyo kipimo cha load kinahitajika kwa idadi kubwa.
 
-## Backup na recovery
+## Backup na recovery: SQLite / VPS
+
+Amri katika sehemu hii ni za database ya SQLite. **Hazifanyi backup au reset ya Netlify PostgreSQL.** Kwa Netlify Database, tumia utaratibu wa PostgreSQL export/backup na account recovery wa mmiliki wa hosting; [docs/NETLIFY.md](docs/NETLIFY.md) inaelezea tofauti hiyo.
 
 Kwenye Node ya moja kwa moja:
 
@@ -241,11 +287,15 @@ Utaulizwa email na password mpya kwa faragha. Sessions zote za akaunti hufutwa. 
 ## Ukaguzi
 
 ```sh
+npm ci
+npm run build
 npm run check
 npm test
+npm run test:sqlite
+npm run test:netlify
 ```
 
-Majaribio ya integration hutumia HTTP server na SQLite halisi katika temporary directories. Yanakagua authentication, cookies, CSRF/Origin, validation, ratiba, moderation, persistence baada ya restart, session expiry/password rotation, rate limits na static file protection.
+Majaribio ya SQLite hutumia HTTP server na database halisi katika temporary directories. Njia ya Netlify ina suite yake ya handler/PostgreSQL-compatible integration. Majaribio yanakagua API contracts, authentication, cookies, CSRF/Origin, validation, ratiba, moderation na session handling kulingana na suite husika. Kupita kwa local tests peke yake hakuthibitishi production deployment, DNS au sauti ya stream.
 
 Angalia `docs/VERIFICATION.md` kwa matokeo na mipaka ya ukaguzi wa toleo hili. Hakuna akaunti, database ya majaribio, `.env` yenye secrets au credentials zilizosambazwa kwenye ZIP.
 
@@ -257,14 +307,24 @@ Angalia `docs/VERIFICATION.md` kwa matokeo na mipaka ya ukaguzi wa toleo hili. H
 | `public/supadmin.html`, `admin.css`, `admin.js` | Login na Super Admin |
 | `public/assets/` | Logo halisi, fonti na leseni zake |
 | `server/` | API, database, authentication, validation na static hosting |
-| `scripts/` | Setup, password reset, backup na ukaguzi |
-| `tests/` | HTTP integration tests |
+| `server/netlify/` | API handler na PostgreSQL repository ya serverless |
+| `netlify/functions/` | Netlify Function wrapper |
+| `netlify/database/migrations/` | Schema na SQL migrations za PostgreSQL |
+| `netlify.toml` | Build, publish, Functions na routes za Netlify |
+| `scripts/` | Build/ukaguzi pamoja na SQLite setup, reset na backup |
+| `tests/` | SQLite na Netlify integration tests |
 | `deploy/` | HTTPS proxy na optional audio server |
 | `docs/API-CONTRACT.md` | API contract |
-| `data/` | Database ya runtime; haitumwi ndani ya ZIP |
+| `docs/NETLIFY.md` | Git deployment, Netlify Database na first-admin setup |
+| `data/` | SQLite ya runtime; haitumwi ndani ya ZIP wala kutumika kwenye Netlify |
 
 ## Vyanzo vya kiufundi
 
+- [Netlify Database](https://docs.netlify.com/build/data-and-storage/netlify-database/)
+- [Netlify Database: getting started](https://docs.netlify.com/build/data-and-storage/netlify-database/getting-started/)
+- [Netlify Database: migrations](https://docs.netlify.com/build/data-and-storage/netlify-database/migrations/)
+- [Netlify Functions: API](https://docs.netlify.com/build/functions/api/)
+- [Netlify Functions: environment variables](https://docs.netlify.com/build/functions/environment-variables/)
 - [Node.js 24 SQLite na backup](https://nodejs.org/download/release/latest-v24.x/docs/api/sqlite.html)
 - [OWASP: session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 - [OWASP: CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)

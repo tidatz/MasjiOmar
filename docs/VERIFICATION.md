@@ -1,13 +1,17 @@
-# Ukaguzi wa MasjiOmar v1.0.0
+# Ukaguzi wa MasjiOmar v1.1.0
 
-Tarehe: **6 Desemba 2026**. Matokeo haya yanahusu source code iliyomo kwenye package hii; hayamaanishi kwamba domain ya production imechapishwa.
+Tarehe: **7 Desemba 2026**, saa za Afrika/Dar es Salaam. Matokeo haya yanahusu source code hii. Hali ya deployment ya Netlify inaonekana kwenye dashboard ya project; kupita majaribio ya ndani peke yake hakuthibitishi DNS, database ya production au audio ya moja kwa moja.
 
 ## Matokeo yaliyothibitishwa
 
 | Ukaguzi | Matokeo |
 |---|---|
-| Syntax ya JavaScript na references za HTML | **PASS** — modules 17, IDs za HTML na external script references |
+| Syntax ya JavaScript na references za HTML | **PASS** — modules 23, IDs za HTML na external script references |
+| Build ya Netlify Functions | **PASS** — bundle ya native Request/Response; haina imports za SQLite wala static exposure ya server files |
 | HTTP integration tests | **PASS — 12/12** kwa Node.js 24.22.3 na SQLite halisi |
+| Netlify/PostgreSQL integration tests | **PASS — 16/16** kwa PGlite 0.6.1, migration na SQL halisi; hakuna mock ya query results |
+| Usanidi wa Netlify | **PASS** — TOML halali, `public` pekee inachapishwa, `/supadmin` rewrite na `/api/*` function route |
+| First-admin UI | **PASS** — DOM references na majaribio ya state transitions; token/password hazihifadhiwi kwenye URL au localStorage |
 | Logo ya mmiliki | **PASS** — SHA-256 ya asset ni sawa na faili lililotolewa; jina limepewa extension inayolingana na WEBP bytes zake |
 | CLI ya kuunda admin, reset na backup | **PASS** kwenye database za muda |
 | Ukurasa wa wasikilizaji kwenye browser | **PASS** — neumorphism, logo, Arabic patterns, player, mada, maoni na ratiba vinaonekana |
@@ -32,20 +36,25 @@ Tarehe: **6 Desemba 2026**. Matokeo haya yanahusu source code iliyomo kwenye pac
 
 ## Mipaka ya ukaguzi
 
+- Majaribio ya Postgres yametumia PGlite ndani ya mazingira ya ukaguzi. Uunganishaji wa Netlify Database ya production lazima uhakikiwe pia kwenye deployment iliyochapishwa.
+- Netlify tests zinajumuisha setup ya admin mmoja chini ya requests zinazoshindana, secure cookies, CSRF/Origin, moderation, ratiba, persistence baada ya restart, persistent rate limits, session expiry na password rotation. Regression mbili zinazuia login iliyochelewa kutumia password ya zamani na mutation iliyokuwa njiani baada ya logout.
+
 - Dashboard baada ya login imekaguliwa kupitia source/DOM references na API integration tests; mzunguko mzima wa authenticated dashboard haukuendeshwa kwa browser katika mazingira haya.
 - Responsive CSS imejumuishwa na kukaguliwa kwenye source. Jaribio kwenye simu halisi/aina mbalimbali za browser halijafanywa.
 - Hakuna stream halisi ya msikiti iliyotolewa. Audio ya moja kwa moja, codec compatibility na encoder havijajaribiwa na chanzo halisi cha sauti.
 - Docker Engine haikupatikana kwenye mazingira ya ukaguzi. Docker images, Caddy certificate issuance na optional Icecast stack hazijaendeshwa hapa. Configuration na nyaraka zimekaguliwa; fanya deployment smoke test kwenye server lengwa.
-- DNS, hosting na domain `masjidomar.online` hazijabadilishwa. Domain itaanza kuonyesha mfumo baada ya deployment na DNS sahihi.
-- Hakuna load test, penetration test ya nje au security certification iliyofanywa. App hii imeundwa kwa instance moja yenye SQLite kwenye persistent local disk.
+- Custom domain `masjidomar.online` inahitaji DNS na TLS zilizo halali. Usichukulie default URL ya Netlify kuwa uthibitisho kwamba custom domain imeunganishwa.
+- Hakuna load test, penetration test ya nje au security certification iliyofanywa. Toleo la Netlify linatumia Postgres inayoshirikishwa na function instances; toleo la Docker/Node hutumia SQLite kwenye persistent local disk ya instance moja.
 
 ## Kurudia ukaguzi kwenye kompyuta/server
 
 ```sh
+npm ci
+npm run build
 npm run check
 npm test
 ```
 
 Kabla ya kipindi cha kwanza, ingia kwenye `/supadmin`, hifadhi mada, ongeza ratiba, tuma na uidhinishe maoni ya jaribio, kisha sikiliza stream halisi kutoka kifaa cha pili. Hakikisha HTTPS na backup vinafanya kazi kwenye server hiyo.
 
-Akaunti na database zilizotumika kwenye ukaguzi hazimo ndani ya ZIP ya source code. `npm run setup` huunda akaunti ya mmiliki wakati wa ufungaji.
+Akaunti na database zilizotumika kwenye ukaguzi hazimo kwenye repository. Kwenye Netlify, admin wa kwanza huundwa kupitia `/supadmin` baada ya kuweka setup token ya siri kama ilivyoelezwa kwenye `docs/NETLIFY.md`. `npm run setup` ni kwa toleo la Node/SQLite pekee.

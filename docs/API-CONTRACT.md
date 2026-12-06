@@ -1,6 +1,6 @@
 # MasjiOmar API contract
 
-Runtime: Node.js 24 LTS, built-in node:sqlite, node:http, node:crypto; no npm runtime dependencies.
+Runtime: Node.js 24 LTS. The primary Netlify deployment uses Netlify Functions and PostgreSQL through `@netlify/database`; the local/VPS alternative uses built-in `node:sqlite`, `node:http`, and `node:crypto`. Both implement the same public, authentication, and administrator API below. The first-admin HTTP setup endpoints are Netlify-only.
 All routes on the same origin. Production target: https://masjidomar.online.
 Public page `/`; admin shell/login `/supadmin` (and `/supadmin/`). No public admin navigation link.
 
@@ -44,6 +44,17 @@ Enabling the stream with empty/invalid URL must fail validation. This app is a s
 - POST `/api/auth/logout` -> `{ok:true}`; revoke server session, clear cookie.
 - POST `/api/auth/password` `{currentPassword,newPassword}` -> `{ok:true}`; old password verified, revoke ALL account sessions, clear cookie. New password 12..128 chars.
 
+## First administrator setup (Netlify only)
+
+These endpoints support the first-use form at `/supadmin`; they are not general account registration. There are no default credentials.
+
+- GET `/api/setup/status` -> `{required:boolean,enabled:boolean}`. `required` is true only when no administrator exists. `enabled` is true only when setup is required and the server has a valid `MASJIOMAR_SETUP_TOKEN`.
+- `{required:true,enabled:true}` shows the first-account form; `{required:true,enabled:false}` shows owner configuration instructions; `{required:false,enabled:false}` shows normal login.
+- POST `/api/setup` body `{name,email,password,token}` -> 201 `{created:true}`. Name 2..80 chars, valid email up to 254 chars, password 12..128 chars. `confirmPassword` is checked in the UI and is not sent. The token is a server-configured secret of 32..512 characters, with no whitespace and at least eight distinct characters; prefer 64 random hexadecimal characters. Set it as `MASJIOMAR_SETUP_TOKEN` in Netlify Functions/all scopes and redeploy.
+- Setup is rate limited and requires an exact allowed Origin; it does not require an authenticated session or a CSRF header. Invalid/disabled tokens return 403; an existing administrator returns 409. A database transaction and row lock prevent concurrent requests from creating multiple first administrators.
+- Success creates the account without logging in. Clear submitted password/token fields and return to normal login. Send the token only in the JSON body; never include it in URLs, browser storage, logs, or responses. Once any administrator exists, setup remains closed even if the environment token is retained.
+- The native SQLite backend returns 404 for these endpoints; the UI silently uses normal login and the owner creates the SQLite account with `npm run setup`. Other status-request errors must show a retry state, not assume setup is complete.
+
 ## Administrator
 All `/api/admin/*` require authenticated super_admin.
 - GET `/api/admin/overview` -> `{stats:{approvedComments,pendingComments,rejectedComments,scheduleEntries},station,recentComments:[comment],audit:[auditEntry]}`
@@ -64,6 +75,9 @@ Admin comment: `{id,name,text,status,createdAt,updatedAt}`.
 Audit entry: `{id,action,detail,actor,createdAt}`; no tokens, passwords or session IDs.
 
 ## Backend exports / test entry
+
+### Native Node / SQLite
+
 `server/app.mjs` exports `createApp(options={})` returning `{server,db,close}`. `server` is a node:http Server, not auto-listening. `close()` cleans timers/database and closes server; may be async.
 Options: `{dbPath,publicOrigin,secureCookies,trustProxy,publicDir,sessionTtlMs,rateLimits}`.
 Use ephemeral port server.listen(0,'127.0.0.1') in tests; publicOrigin may be set after listening via trusted options or derive host ONLY when publicOrigin empty in development. Production must enforce configured origin.
@@ -71,5 +85,12 @@ Use ephemeral port server.listen(0,'127.0.0.1') in tests; publicOrigin may be se
 `server/auth.mjs` exports `createAdmin(db,{email,name,password})` for setup/test; setup refuses an existing admin by default. Store password only as scrypt hash with random salt.
 `server/index.mjs` handles .env loading, production configuration, startup and graceful shutdown.
 
+### Netlify / PostgreSQL
+
+`server/netlify/handler.mjs` exports `createNetlifyHandler(options)` with an injected asynchronous PostgreSQL adapter exposing `query` and `transaction`, plus `allowedOrigins`, `setupToken`, and optional session/rate-limit settings. `netlify/functions/api.mjs` supplies the platform database, trusted deployment origins, and `MASJIOMAR_SETUP_TOKEN`; it handles `/api/*`. Migrations live in `netlify/database/migrations/`. No SQLite file or in-memory fallback is used for production data.
+
 ## Deployment
-Persistent SQLite data outside public directory; migrations automatic. No built-in default credentials. CLI `npm run setup` creates first admin with interactive hidden password. Docker + Caddy deployment files supplied by root. All real database files, environment secrets, logs and test artifacts excluded from distribution.
+
+Netlify: deploy through the Git build with `npm ci`, `npm run build`, publish directory `public`, and functions directory `netlify/functions`. PostgreSQL migrations run through Netlify Database. Create the first administrator at `/supadmin` using the one-time setup flow above; `npm run setup` does not create a PostgreSQL administrator. See [NETLIFY.md](NETLIFY.md).
+
+Local/VPS: persistent SQLite data stays outside `public`; migrations are automatic. CLI `npm run setup` creates the first SQLite administrator with an interactive hidden password. Docker + Caddy deployment files are supplied. Both deployments require a separate HTTPS radio audio source; Netlify Functions do not host Icecast or the encoder. Real database files, environment secrets, logs and test artifacts are excluded from distribution.

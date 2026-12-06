@@ -11,3 +11,5 @@ node_modules/
 .DS_Store
 .openai/
 test-results/
+.netlify/
+coverage/

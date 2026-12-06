@@ -2,7 +2,7 @@
 
 (() => {
   const $ = id => document.getElementById(id);
-  const state = { user: null, csrf: '', station: null, panel: 'overview', schedule: [], commentStatus: 'pending', commentOffset: 0, commentTotal: 0, commentLimit: 20, authenticated: false, pageRequest: 0, commentRequest: 0, scheduleRequest: 0 };
+  const state = { user: null, csrf: '', station: null, panel: 'overview', schedule: [], commentStatus: 'pending', commentOffset: 0, commentTotal: 0, commentLimit: 20, authenticated: false, pageRequest: 0, commentRequest: 0, scheduleRequest: 0, accessRequest: 0, accessMode: 'login' };
   const dirty = new Set();
   const panels = {
     overview: { label: 'Muhtasari', eyebrow: 'KARIBU KWENYE USIMAMIZI', title: 'Muhtasari wa redio', description: 'Hali ya matangazo na shughuli za wasikilizaji, sehemu moja.' },
@@ -90,8 +90,31 @@
     $('loginPassword').value = '';
     closeMenu();
     show('initialState', false); show('appShell', false); show('loginView', true);
+    renderAccessMode('login');
+    formError('setupError'); setText('loginNotice', ''); show('loginNotice', false);
     formError('loginError', message);
     document.title = 'Super Admin · MasjiOmar';
+  }
+
+  function renderAccessMode(mode, message = '') {
+    state.accessMode = mode;
+    $('accessCard').dataset.accessMode = mode;
+    show('loginForm', mode === 'login'); show('loginHelp', mode === 'login');
+    show('setupForm', mode === 'setup'); show('setupUnavailable', mode === 'unavailable'); show('accessFailure', mode === 'error');
+    const copy = {
+      login: ['Karibu, msimamizi.', 'Ingia kwenye akaunti ya Super Admin.'],
+      setup: ['Andaa Super Admin.', 'Unda akaunti ya kwanza ya kusimamia MasjiOmar.'],
+      unavailable: ['Maandalizi ya akaunti.', 'Hatua ya kuandaa mmiliki wa mfumo bado haijawezeshwa.'],
+      error: ['Hatujaweza kuunganisha.', 'Hali ya akaunti haijathibitishwa kwa sasa.']
+    };
+    setText('loginTitle', copy[mode][0]); setText('loginDescription', copy[mode][1]);
+    if (mode === 'error') setText('accessFailureMessage', message);
+  }
+
+  function showSetupState(mode, message = '') {
+    showLogin();
+    renderAccessMode(mode, message);
+    document.title = `${mode === 'setup' ? 'Andaa Super Admin' : 'Maandalizi ya usimamizi'} · MasjiOmar`;
   }
 
   function acceptSession(session) {
@@ -117,6 +140,37 @@
       });
     } catch (error) { formError('loginError', errorText(error)); }
   });
+
+  $('setupForm').addEventListener('submit', async event => {
+    event.preventDefault(); formError('setupError');
+    if (state.accessMode !== 'setup') return;
+    if (!event.currentTarget.reportValidity()) return;
+    if ($('setupPassword').value !== $('setupConfirmPassword').value) { formError('setupError', 'Manenosiri hayalingani. Andika nenosiri lilelile mara mbili.'); $('setupConfirmPassword').focus(); return; }
+    const payload = { name: $('setupName').value.trim(), email: $('setupEmail').value.trim(), password: $('setupPassword').value, token: $('setupToken').value.trim() };
+    if (payload.name.length < 2) { formError('setupError', 'Andika jina lenye angalau herufi mbili.'); $('setupName').focus(); return; }
+    if (!payload.token) { formError('setupError', 'Weka ufunguo wa kuandaa akaunti uliowekwa na mmiliki wa mfumo.'); $('setupToken').focus(); return; }
+    try {
+      await busy(event.currentTarget, async () => {
+        const result = await api('/api/setup', { method: 'POST', data: payload, authRequired: false });
+        if (result?.created !== true) throw new Error('Hatujaweza kuthibitisha kuundwa kwa akaunti. Tumia “Kagua hali ya akaunti” kabla ya kujaribu tena.');
+        // No setup token or password is retained in a URL, storage or application state.
+        $('setupToken').value = ''; $('setupPassword').value = ''; $('setupConfirmPassword').value = '';
+        payload.token = ''; payload.password = '';
+        const email = payload.email;
+        showLogin(); $('loginEmail').value = email;
+        setText('loginNotice', 'Akaunti ya Super Admin imeandaliwa. Ingia kwa barua pepe na nenosiri ulilochagua.'); show('loginNotice', true);
+        $('loginPassword').focus();
+      });
+    } catch (error) {
+      payload.token = ''; payload.password = '';
+      if (error.status === 409) {
+        $('setupToken').value = ''; $('setupPassword').value = ''; $('setupConfirmPassword').value = '';
+        await initialize();
+        if (state.accessMode === 'login' && !state.authenticated) { setText('loginNotice', 'Akaunti ya msimamizi tayari ipo. Ingia kwa taarifa za akaunti hiyo.'); show('loginNotice', true); }
+      } else formError('setupError', errorText(error));
+    }
+  });
+  document.querySelectorAll('[data-retry-access]').forEach(button => button.addEventListener('click', () => busy(button, initialize)));
 
   async function logout() {
     if (dirty.size && !await confirmAction({ title: 'Ondoka kwenye akaunti?', message: 'Kuna mabadiliko ambayo hayajahifadhiwa. Yataachwa ukiondoka.', accept: 'Ondoka' })) return;
@@ -369,13 +423,28 @@
   setInterval(() => { if (state.authenticated) updateDate(); if (state.authenticated && !document.hidden && state.panel === 'overview' && !dirty.size && !document.querySelector('dialog[open]')) loadOverview().catch(() => { /* Keep last good overview; explicit refresh reports errors. */ }); }, 45000);
 
   async function initialize() {
+    const request = ++state.accessRequest;
     try {
       const session = await api('/api/auth/session', { authRequired: false });
-      if (!session.authenticated) { showLogin(); return; }
+      if (request !== state.accessRequest) return;
+      if (!session.authenticated) {
+        let setupStatus;
+        try { setupStatus = await api('/api/setup/status', { authRequired: false }); }
+        catch (error) {
+          if (request !== state.accessRequest) return;
+          if (error.status === 404) { showLogin(); return; }
+          throw error;
+        }
+        if (request !== state.accessRequest) return;
+        if (typeof setupStatus?.required !== 'boolean' || typeof setupStatus?.enabled !== 'boolean') throw new Error('Mfumo haujarudisha hali sahihi ya akaunti. Tafadhali jaribu tena.');
+        if (!setupStatus.required) showLogin();
+        else showSetupState(setupStatus.enabled ? 'setup' : 'unavailable');
+        return;
+      }
       acceptSession(session);
       const requested = location.hash.slice(1);
       await navigate(Object.hasOwn(panels, requested) ? requested : 'overview', { force: true });
-    } catch (error) { showLogin(errorText(error)); }
+    } catch (error) { if (request === state.accessRequest) showSetupState('error', errorText(error)); }
   }
   initialize();
 })();

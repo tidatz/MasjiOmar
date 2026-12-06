@@ -53,17 +53,40 @@
         <p class="intro-copy">Simamia matangazo, andaa ratiba na shirikiana na wasikilizaji wa MasjiOmar.</p>
         <div class="login-features"><span><svg class="icon" aria-hidden="true"><use href="#ic-radio"/></svg>Matangazo</span><span><svg class="icon" aria-hidden="true"><use href="#ic-calendar"/></svg>Ratiba</span><span><svg class="icon" aria-hidden="true"><use href="#ic-chat"/></svg>Maoni</span></div>
       </section>
-      <section class="login-card raised" aria-labelledby="loginTitle">
+      <section id="accessCard" class="login-card raised" aria-labelledby="loginTitle" data-access-mode="login">
         <div class="login-lock"><svg class="icon" aria-hidden="true"><use href="#ic-lock"/></svg></div>
-        <h2 id="loginTitle">Karibu, msimamizi.</h2>
-        <p class="muted">Ingia kwenye akaunti ya Super Admin.</p>
+        <h2 id="loginTitle" tabindex="-1">Karibu, msimamizi.</h2>
+        <p id="loginDescription" class="muted">Ingia kwenye akaunti ya Super Admin.</p>
+        <p id="loginNotice" class="access-success" role="status" hidden></p>
         <form id="loginForm">
           <div class="field"><label for="loginEmail">Barua pepe</label><input id="loginEmail" type="email" autocomplete="username" inputmode="email" maxlength="254" placeholder="Barua pepe ya msimamizi" required></div>
           <div class="field"><label for="loginPassword">Nenosiri</label><div class="password-field"><input id="loginPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="Andika nenosiri lako" required><button type="button" class="password-toggle" data-password-target="loginPassword" aria-label="Onyesha nenosiri" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#ic-eye"/></svg></button></div></div>
           <p id="loginError" class="form-error" role="alert" hidden></p>
           <button class="button primary full-width" type="submit" id="loginSubmit"><svg class="icon" aria-hidden="true"><use href="#ic-lock"/></svg>Ingia kwenye usimamizi</button>
         </form>
-        <p class="login-help">Unahitaji akaunti iliyoandaliwa na mmiliki wa mfumo.</p>
+        <form id="setupForm" autocomplete="off" hidden>
+          <div class="setup-note"><svg class="icon" aria-hidden="true"><use href="#ic-shield"/></svg><p>Hatua hii ni ya mmiliki wa mfumo na inafanyika mara moja tu.</p></div>
+          <div class="field"><label for="setupName">Jina la msimamizi</label><input id="setupName" name="setup-name" type="text" autocomplete="name" minlength="2" maxlength="80" placeholder="Jina lako" required></div>
+          <div class="field"><label for="setupEmail">Barua pepe ya kuingia</label><input id="setupEmail" name="setup-email" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="Barua pepe yako" required></div>
+          <div class="field"><label for="setupPassword">Nenosiri jipya</label><div class="password-field"><input id="setupPassword" name="setup-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required aria-describedby="setupPasswordHelp"><button type="button" class="password-toggle" data-password-target="setupPassword" aria-label="Onyesha nenosiri" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#ic-eye"/></svg></button></div><p id="setupPasswordHelp" class="field-help">Tumia angalau herufi 12. Chagua nenosiri unalotumia kwa akaunti hii pekee.</p></div>
+          <div class="field"><label for="setupConfirmPassword">Rudia nenosiri jipya</label><div class="password-field"><input id="setupConfirmPassword" name="setup-password-confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><button type="button" class="password-toggle" data-password-target="setupConfirmPassword" aria-label="Onyesha nenosiri" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#ic-eye"/></svg></button></div></div>
+          <div class="field"><label for="setupToken">Ufunguo wa kuandaa akaunti</label><input id="setupToken" name="setup-authorisation-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" maxlength="512" required aria-describedby="setupTokenHelp"><p id="setupTokenHelp" class="field-help">Weka ufunguo wa siri uliowekwa wakati wa kuandaa mfumo. Huu si nenosiri la akaunti yako.</p></div>
+          <p id="setupError" class="form-error" role="alert" hidden></p>
+          <button id="setupSubmit" class="button primary full-width" type="submit"><svg class="icon" aria-hidden="true"><use href="#ic-shield"/></svg>Andaa akaunti ya Super Admin</button>
+          <button class="text-link access-retry-link" type="button" data-retry-access>Kagua hali ya akaunti</button>
+        </form>
+        <div id="setupUnavailable" class="access-message" hidden>
+          <div class="setup-note"><svg class="icon" aria-hidden="true"><use href="#ic-lock"/></svg><p>Akaunti ya kwanza bado haijaandaliwa, na hatua ya kuiunda haijaruhusiwa.</p></div>
+          <p>Mmiliki wa mfumo aweke ufunguo wa kuandaa akaunti katika mipangilio ya hosting, kisha akague ukurasa huu tena.</p>
+          <p class="field-help">Jina la mpangilio: <code>MASJIOMAR_SETUP_TOKEN</code>.</p>
+          <button class="button secondary full-width" type="button" data-retry-access><svg class="icon" aria-hidden="true"><use href="#ic-refresh"/></svg>Kagua tena</button>
+        </div>
+        <div id="accessFailure" class="access-message" hidden>
+          <p id="accessFailureMessage" class="form-error" role="alert"></p>
+          <p>Hatujathibitisha hali ya akaunti. Jaribu tena baada ya muunganisho kurudi.</p>
+          <button class="button secondary full-width" type="button" data-retry-access><svg class="icon" aria-hidden="true"><use href="#ic-refresh"/></svg>Jaribu tena</button>
+        </div>
+        <p id="loginHelp" class="login-help">Unahitaji akaunti iliyoandaliwa na mmiliki wa mfumo.</p>
         <a class="text-link" href="/">Rudi kusikiliza redio</a>
       </section>
     </div>
