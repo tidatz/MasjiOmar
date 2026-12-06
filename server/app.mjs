@@ -281,8 +281,15 @@ export function createApp(options = {}) {
           if (!['pending', 'approved', 'rejected', 'all'].includes(status)) throw badRequest('Hali ya maoni haitambuliki.');
           const limit = validate.boundedInteger(url.searchParams.get('limit'), 20, 1, 100);
           const offset = validate.boundedInteger(url.searchParams.get('offset'), 0, 0, 1000000);
-          const rows = status === 'all' ? db.prepare('SELECT * FROM comments ORDER BY created_at DESC,rowid DESC LIMIT ? OFFSET ?').all(limit, offset) : db.prepare('SELECT * FROM comments WHERE status=? ORDER BY created_at DESC,rowid DESC LIMIT ? OFFSET ?').all(status, limit, offset);
-          const total = status === 'all' ? db.prepare('SELECT COUNT(*) AS count FROM comments').get().count : db.prepare('SELECT COUNT(*) AS count FROM comments WHERE status=?').get(status).count;
+          const rawQuery = url.searchParams.get('q') || '';
+          if (rawQuery.length > 100) throw badRequest('Utafutaji uwe na herufi zisizozidi 100.');
+          const q = rawQuery.trim();
+          const conditions = []; const values = [];
+          if (status !== 'all') { conditions.push('status=?'); values.push(status); }
+          if (q) { conditions.push("instr(lower(name || ' ' || text), lower(?)) > 0"); values.push(q); }
+          const where = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '';
+          const rows = db.prepare(`SELECT * FROM comments${where} ORDER BY created_at DESC,rowid DESC LIMIT ? OFFSET ?`).all(...values, limit, offset);
+          const total = db.prepare(`SELECT COUNT(*) AS count FROM comments${where}`).get(...values).count;
           return json(res, 200, { comments: rows.map(row => commentRow(row)), total, hasMore: offset + rows.length < total });
         }
         const commentMatch = /^\/api\/admin\/comments\/([a-f0-9-]{36})$/.exec(pathname);

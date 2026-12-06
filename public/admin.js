@@ -2,7 +2,7 @@
 
 (() => {
   const $ = id => document.getElementById(id);
-  const state = { user: null, csrf: '', station: null, panel: 'overview', schedule: [], commentStatus: 'pending', commentOffset: 0, commentTotal: 0, commentLimit: 20, authenticated: false, pageRequest: 0, commentRequest: 0, scheduleRequest: 0, accessRequest: 0, accessMode: 'login' };
+  const state = { user: null, csrf: '', station: null, panel: 'overview', schedule: [], commentStatus: 'pending', commentOffset: 0, commentTotal: 0, commentLimit: 20, commentQuery: '', authenticated: false, pageRequest: 0, commentRequest: 0, scheduleRequest: 0, accessRequest: 0, accessMode: 'login' };
   const dirty = new Set();
   const panels = {
     overview: { label: 'Muhtasari', eyebrow: 'KARIBU KWENYE USIMAMIZI', title: 'Muhtasari wa redio', description: 'Hali ya matangazo na shughuli za wasikilizaji, sehemu moja.' },
@@ -15,6 +15,7 @@
   const weekdays = ['Jumapili', 'Jumatatu', 'Jumanne', 'Jumatano', 'Alhamisi', 'Ijumaa', 'Jumamosi'];
   const statuses = { pending: 'Inasubiri ukaguzi', approved: 'Imeruhusiwa', rejected: 'Imekataliwa' };
   let toastTimer;
+  let searchTimer;
   let confirmResolve = null;
 
   function setText(id, value) { const element = $(id); if (element) element.textContent = String(value ?? ''); }
@@ -79,7 +80,7 @@
   $('confirmDialog').addEventListener('close', () => { const resolve = confirmResolve; confirmResolve = null; if (resolve) resolve($('confirmDialog').returnValue === 'accepted'); });
 
   function showLogin(message = '') {
-    state.authenticated = false; state.csrf = ''; state.user = null; state.station = null;
+    state.authenticated = false; state.csrf = ''; state.user = null; state.station = null; clearTimeout(searchTimer); state.commentQuery = ''; state.commentOffset = 0;
     state.pageRequest += 1;
     dirty.clear();
     for (const id of ['scheduleDialog', 'confirmDialog']) if ($(id).open) $(id).close('cancelled');
@@ -282,8 +283,18 @@
   function renderBroadcast() {
     const station = state.station || {}; $('streamEnabled').checked = Boolean(station.streamEnabled); $('streamUrl').value = station.streamUrl || '';
     $('programCategory').value = station.program?.category || ''; $('programTitleInput').value = station.program?.title || ''; $('programSubtitleInput').value = station.program?.subtitle || '';
-    formError('broadcastError'); dirty.delete('broadcastForm');
+    show('broadcastPreview', false); formError('broadcastError'); dirty.delete('broadcastForm');
   }
+  $('previewBroadcast').addEventListener('click', () => {
+    const enabled = $('streamEnabled').checked;
+    const url = $('streamUrl').value.trim();
+    setText('broadcastPreviewCategory', $('programCategory').value.trim() || 'MAUDHUI YA REDIO');
+    setText('broadcastPreviewTitle', $('programTitleInput').value.trim() || 'Hakuna kichwa cha mada');
+    setText('broadcastPreviewSubtitle', $('programSubtitleInput').value.trim() || 'Hakuna maelezo yaliyowekwa.');
+    setText('broadcastPreviewStream', enabled && url ? 'Stream imechaguliwa kwa wasikilizaji; hali ya sauti haijajaribiwa.' : 'Stream haijawezeshwa kwa wasikilizaji.');
+    show('broadcastPreview', true);
+    $('broadcastPreview').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
   $('broadcastForm').addEventListener('submit', async event => {
     event.preventDefault(); formError('broadcastError');
     const patch = { streamEnabled: $('streamEnabled').checked, streamUrl: $('streamUrl').value.trim(), program: { category: $('programCategory').value.trim(), title: $('programTitleInput').value.trim(), subtitle: $('programSubtitleInput').value.trim() } };
@@ -331,7 +342,14 @@
           await busy(useTopic, async () => { const station = await getStation(); const result = await api('/api/admin/station', { method: 'PUT', data: { ...station, program: { ...station.program, title: entry.title, subtitle: entry.speaker || '' } } }); state.station = result.station; notify('Mada imewekwa kwenye ukurasa wa redio.'); });
         } catch (error) { if (state.authenticated) notify(errorText(error), true); }
       });
-      actions.append(useTopic, actionButton(`Hariri ${entry.title}`, 'edit', 'icon-button', () => openSchedule(entry)), actionButton(`Futa ${entry.title}`, 'trash', 'icon-button delete-button', async button => {
+      const duplicate = make('button', 'row-text-button', 'Nakili kipindi');
+      duplicate.type = 'button';
+      duplicate.title = 'Tengeneza nakala ya kipindi ili uibadilishe kabla ya kuhifadhi';
+      duplicate.addEventListener('click', () => {
+        openSchedule({ ...entry, id: '', title: entry.title + ' (nakala)' });
+        setText('scheduleDialogTitle', 'Nakili kipindi');
+      });
+      actions.append(useTopic, duplicate, actionButton(`Hariri ${entry.title}`, 'edit', 'icon-button', () => openSchedule(entry)), actionButton(`Futa ${entry.title}`, 'trash', 'icon-button delete-button', async button => {
         if (!await confirmAction({ title: 'Futa kipindi?', message: `“${entry.title}” kitaondolewa kwenye ratiba.`, accept: 'Futa kipindi', danger: true })) return;
         await busy(button, () => api(`/api/admin/schedule/${encodeURIComponent(entry.id)}`, { method: 'DELETE' })); await loadSchedule(); notify('Kipindi kimeondolewa kwenye ratiba.');
       }));
@@ -373,7 +391,7 @@
 
   async function loadComments(allowBacktrack = true) {
     const request = ++state.commentRequest;
-    const result = await api(`/api/admin/comments?status=${encodeURIComponent(state.commentStatus)}&limit=${state.commentLimit}&offset=${state.commentOffset}`);
+    const result = await api(`/api/admin/comments?status=${encodeURIComponent(state.commentStatus)}&limit=${state.commentLimit}&offset=${state.commentOffset}&q=${encodeURIComponent(state.commentQuery)}`);
     if (!state.authenticated || request !== state.commentRequest) return;
     state.commentTotal = Number(result.total) || 0;
     if (allowBacktrack && state.commentOffset > 0 && state.commentOffset >= state.commentTotal) { state.commentOffset = Math.max(0, Math.floor((state.commentTotal - 1) / state.commentLimit) * state.commentLimit); return loadComments(false); }
@@ -401,6 +419,20 @@
     setText('commentsRange', `${from}–${to} kati ya maoni ${state.commentTotal}`); $('commentsPrevious').disabled = state.commentOffset === 0; $('commentsNext').disabled = !result.hasMore;
   }
   async function refreshPendingCount() { try { const result = await api('/api/admin/overview'); if (!state.authenticated) return; setText('pendingBadge', result.stats?.pendingComments ?? 0); show('pendingBadge', Number(result.stats?.pendingComments) > 0); } catch (_) { /* Main operation has already completed; next refresh updates the counter. */ } }
+  $('commentSearch').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(async () => {
+      if (!state.authenticated) return;
+      state.commentQuery = $('commentSearch').value.trim();
+      state.commentOffset = 0;
+      try { await loadComments(); } catch (error) { if (state.authenticated) formError('pageError', errorText(error)); }
+    }, 300);
+  });
+  $('clearCommentSearch').addEventListener('click', async () => {
+    clearTimeout(searchTimer); $('commentSearch').value = ''; state.commentQuery = ''; state.commentOffset = 0;
+    try { await loadComments(); } catch (error) { if (state.authenticated) formError('pageError', errorText(error)); }
+    $('commentSearch').focus();
+  });
   $('commentFilters').addEventListener('click', async event => {
     const button = event.target.closest('[data-status]'); if (!button) return;
     state.commentStatus = button.dataset.status; state.commentOffset = 0;

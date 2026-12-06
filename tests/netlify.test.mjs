@@ -437,3 +437,30 @@ test('Netlify/Postgres: expired sessions cannot authorize requests in a fresh fu
   assert.equal((await app.request('/api/auth/session', { auth, handler: fresh })).data.authenticated, false);
   assert.equal((await app.request('/api/admin/overview', { auth, handler: fresh })).status, 401);
 });
+
+
+test('Netlify/Postgres: admin searches all comments safely across pages and status filters', async t => {
+  const app = await fixture(t);
+  const auth = await app.login();
+  for (const [name, text] of [
+    ['Aisha', 'Maswali ya tajwid leo'],
+    ['Hassan', 'Ratiba ya Ijumaa'],
+    ['Zainab', 'Maendeleo ni 100% mazuri']
+  ]) {
+    assert.equal((await app.request('/api/comments', { method: 'POST', body: { name, text } })).status, 201);
+  }
+  const byName = await app.request('/api/admin/comments?status=all&q=AISHA', { auth });
+  assert.equal(byName.status, 200);
+  assert.equal(byName.data.total, 1);
+  assert.equal(byName.data.comments[0].name, 'Aisha');
+  const byBody = await app.request('/api/admin/comments?status=pending&q=ijumaa', { auth });
+  assert.equal(byBody.data.total, 1);
+  assert.equal(byBody.data.comments[0].name, 'Hassan');
+  const literal = await app.request('/api/admin/comments?status=all&q=100%25', { auth });
+  assert.equal(literal.data.total, 1);
+  const paginated = await app.request('/api/admin/comments?status=all&q=a&limit=1&offset=1', { auth });
+  assert.equal(paginated.status, 200);
+  assert.equal(paginated.data.total, 3);
+  assert.equal(paginated.data.comments.length, 1);
+  assert.equal((await app.request('/api/admin/comments?status=all&q=' + 'x'.repeat(101), { auth })).status, 400);
+});

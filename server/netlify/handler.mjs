@@ -329,12 +329,16 @@ export function createNetlifyHandler(options = {}) {
         if (!['pending', 'approved', 'rejected', 'all'].includes(status)) throw badRequest('Hali ya maoni haitambuliki.');
         const limit = validate.boundedInteger(url.searchParams.get('limit'), 20, 1, 100);
         const offset = validate.boundedInteger(url.searchParams.get('offset'), 0, 0, 1000000);
-        const [result, count] = status === 'all' ? await Promise.all([
-          database.query('SELECT * FROM comments ORDER BY created_at DESC,seq DESC LIMIT $1 OFFSET $2', [limit, offset]),
-          first(database, 'SELECT COUNT(*) AS count FROM comments')
-        ]) : await Promise.all([
-          database.query('SELECT * FROM comments WHERE status=$1 ORDER BY created_at DESC,seq DESC LIMIT $2 OFFSET $3', [status, limit, offset]),
-          first(database, 'SELECT COUNT(*) AS count FROM comments WHERE status=$1', [status])
+        const rawQuery = url.searchParams.get('q') || '';
+        if (rawQuery.length > 100) throw badRequest('Utafutaji uwe na herufi zisizozidi 100.');
+        const q = rawQuery.trim();
+        const whereParts = []; const values = [];
+        if (status !== 'all') { values.push(status); whereParts.push(`status=$${values.length}`); }
+        if (q) { values.push(q); whereParts.push(`POSITION(LOWER($${values.length}) IN LOWER(name || ' ' || text)) > 0`); }
+        const where = whereParts.length ? ` WHERE ${whereParts.join(' AND ')}` : '';
+        const [result, count] = await Promise.all([
+          database.query(`SELECT * FROM comments${where} ORDER BY created_at DESC,seq DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`, [...values, limit, offset]),
+          first(database, `SELECT COUNT(*) AS count FROM comments${where}`, values)
         ]);
         const total = Number(count.count);
         return respond(200, { comments: result.rows.map(row => commentRow(row)), total, hasMore: offset + result.rows.length < total });
