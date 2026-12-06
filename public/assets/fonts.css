@@ -1,0 +1,6 @@
+
+    @font-face { font-family: 'Masji Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('./masji-sans-regular.woff') format('woff'); }
+
+    @font-face { font-family: 'Masji Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('./masji-sans-bold.woff') format('woff'); }
+
+    @font-face { font-family: 'Masji Arabic'; font-style: normal; font-weight: 400; font-display: swap; src: url('./masji-arabic.woff') format('woff'); }

@@ -1,0 +1,46 @@
+# Persistent Node + SQLite application with automatic HTTPS at your own domain.
+# First run: docker compose run --rm -it app npm run setup
+# Start:     docker compose up -d --build
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3000"
+      PUBLIC_ORIGIN: https://${DOMAIN:-masjidomar.online}
+      DATABASE_PATH: /app/data/masjiomar.sqlite
+      TRUST_PROXY: "true"
+    volumes:
+      - radio_data:/app/data
+      - radio_backups:/app/backups
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-masjidomar.online}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+volumes:
+  radio_data:
+  radio_backups:
+  caddy_data:
+  caddy_config:

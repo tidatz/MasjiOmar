@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+data
+backups
+node_modules
+*.zip
+*.sqlite*
+*.db*
+*.log
+.openai
+test-results

@@ -1,0 +1,24 @@
+{$DOMAIN:masjidomar.online} {
+    # Optional Icecast listener mount. Source clients use the private SSH route.
+    # Icecast administrative routes are never exposed through this HTTPS proxy.
+    @radio {
+        path /radio/live.mp3
+        method GET HEAD
+    }
+    handle @radio {
+        uri strip_prefix /radio
+        reverse_proxy icecast:8000 {
+            # Infinite audio has no Content-Length and is flushed immediately.
+            # Keep normal cancellation when a listener disconnects.
+            header_down -Server
+        }
+    }
+    @other_radio path /radio /radio/*
+    handle @other_radio {
+        respond "Not found" 404
+    }
+    handle {
+        encode zstd gzip
+        reverse_proxy app:3000
+    }
+}

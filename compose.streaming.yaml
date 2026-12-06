@@ -1,0 +1,32 @@
+# Optional live audio engine. Run together with compose.yaml.
+# First: node scripts/generate-stream-secrets.mjs
+# Then: docker compose -f compose.yaml -f compose.streaming.yaml up -d --build
+services:
+  icecast:
+    build: ./deploy/icecast
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env.radio
+    environment:
+      ICECAST_HOSTNAME: ${DOMAIN:-masjidomar.online}
+    expose:
+      - "8000"
+    # Native source-client access through an SSH tunnel; never bind this to 0.0.0.0.
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - icecast_logs:/var/log/icecast2
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/status-json.xsl',timeout=3).read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  caddy:
+    depends_on:
+      app:
+        condition: service_healthy
+      icecast:
+        condition: service_healthy
+volumes:
+  icecast_logs:
