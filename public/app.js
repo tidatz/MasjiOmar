@@ -48,7 +48,14 @@
     const widget = $('casterPlayer');
     const url = source ? new URL(source) : null;
     const useWidget = url?.origin === 'https://widgets.cloud.caster.fm' && url.pathname === '/player/';
-    if (useWidget && widget.getAttribute('src') !== source) widget.src = source;
+    if (useWidget) {
+      const host = location.hostname === 'masjidomari.netlify.app' ? 'https://masjidomar.online' : 'https://masjidomari.netlify.app';
+      const embed = new URL('/radio-player', host);
+      for (const name of ['token', 'theme', 'color', 'channelId']) {
+        if (url.searchParams.has(name)) embed.searchParams.set(name, url.searchParams.get(name));
+      }
+      if (widget.src !== embed.href) widget.src = embed.href;
+    }
     if (!useWidget && widget.hasAttribute('src')) widget.removeAttribute('src');
     show('casterPlayer', useWidget);
     show('nativePlayerStage', !useWidget);
