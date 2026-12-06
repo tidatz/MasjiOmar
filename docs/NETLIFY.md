@@ -2,7 +2,7 @@
 
 Mwongozo huu unaelezea deployment ya **frontend, API, PostgreSQL na Super Admin** kupitia Netlify. Unatumia code iliyopo kwenye repository; hauhitaji kuweka akaunti ya admin au secret ndani ya HTML.
 
-Hati hii si taarifa ya kuthibitisha deployment iliyofanikiwa. Hakikisha matokeo ya build, Functions, database na domain kupitia project yako ya Netlify.
+Deployment ya kwanza ya full stack ilihakikiwa **7 Desemba 2026** kwenye [masjidomari.netlify.app](https://masjidomari.netlify.app/): Function moja na migration moja zilifanikiwa; `/api/health` ilirudisha `ok: true`. Hali na mipaka ya ukaguzi ipo kwenye [VERIFICATION.md](VERIFICATION.md). Maelekezo yanayofuata pia yanaelezea kazi ya mmiliki ya kuanzisha admin, DNS na chanzo cha audio.
 
 ## 1. Project inayolengwa
 
@@ -134,6 +134,16 @@ Usiweke password ya broadcaster/Icecast admin ndani ya listener URL. URL ambayo 
 ## 8. Custom domain
 
 Unganisha `masjidomar.online` kwenye domain settings za project ya Netlify. Tumia rekodi za DNS zinazoonyeshwa kwa project yako na hakikisha HTTPS imekamilika.
+
+Domain kuu na `www` tayari zimeongezwa kwenye project; ukaguzi wa 7 Desemba 2026 ulionyesha **Pending DNS verification**. Netlify ilionyesha rekodi hizi kwa DNS provider wa domain:
+
+| Host | Aina | Thamani |
+|---|---|---|
+| `@` / `masjidomar.online` | ALIAS, ANAME au flattened CNAME, ikiwa provider anaruhusu | `apex-loadbalancer.netlify.com` |
+| `@` / `masjidomar.online` | A, kama mbadala wa mstari wa juu | `75.2.60.5` |
+| `www` | CNAME | `masjidomari.netlify.app` |
+
+Tumia njia moja inayofaa kwa apex domain; usiongeze ALIAS na A mbadala kama rekodi zinazoshindana. Hifadhi rekodi nyingine za domain, hasa MX/TXT za email. Kagua existing A/AAAA/CNAME za website kabla ya kuzibadilisha. Netlify itahitaji DNS sahihi kabla ya kutoa TLS certificate ya custom domain. URL ya `https://masjidomari.netlify.app/` bado inafanya kazi wakati domain inasubiri.
 
 Usifuate hatua za README zinazosema kupeleka `A` record ya domain kuu kwenye VPS ikiwa website hii inabaki Netlify. Hatua hizo ni za deployment mbadala ya Docker/SQLite. Audio server tofauti inaweza kuwa na DNS yake kwenye subdomain tofauti.
 

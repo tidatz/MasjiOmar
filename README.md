@@ -13,7 +13,11 @@ Project kamili ya ukurasa wa wasikilizaji, API, database na usimamizi wa redio y
 
 Msimamizi anaandika URL kwenye address bar ya browser. Ukurasa wa wasikilizaji hauna link ya admin. `/supadmin` ina login; kujua URL hakutoi ruhusa za kusoma au kubadilisha data.
 
-**README hii inaelezea configuration na hatua za deployment; haithibitishi kuwa deployment au DNS imekamilika.** Tumia matokeo halisi ya Netlify Deploys na ukaguzi wa domain kuthibitisha hali ya tovuti.
+## Hali ya deployment iliyohakikiwa
+
+Tarehe **7 Desemba 2026**, toleo la Netlify lilichapishwa na kuhakikiwa kwenye [masjidomari.netlify.app](https://masjidomari.netlify.app/). Build ya commit [`cfe1e27`](https://github.com/tidatz/MasjiOmar/commit/cfe1e27b1ac4e31292431499fbe96a1cb8c2c579) ilitumia migration moja kwenye PostgreSQL ya production na kuchapisha Function moja. `/api/health` ilirudisha `{ "ok": true }` na `/supadmin` ilifungua hatua ya maandalizi ya akaunti.
+
+**Mmiliki bado anahitaji kuanzisha Super Admin, kumalizia DNS na kuweka stream halisi.** Wakati wa ukaguzi, akaunti haikuwa imeundwa na setup ilikuwa imefungwa hadi `MASJIOMAR_SETUP_TOKEN` iwekwe. `masjidomar.online` na `www.masjidomar.online` zimeongezwa kwenye Netlify lakini zilionyesha **Pending DNS verification**; custom-domain HTTPS haikuwa tayari. URL ya Netlify hapo juu ndiyo iliyothibitishwa kufanya kazi. Hali hii ni snapshot ya ukaguzi, si ufuatiliaji unaoendelea.
 
 ## Kilichopo
 

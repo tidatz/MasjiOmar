@@ -12,6 +12,11 @@ Tarehe: **7 Desemba 2026**, saa za Afrika/Dar es Salaam. Matokeo haya yanahusu s
 | Netlify/PostgreSQL integration tests | **PASS — 16/16** kwa PGlite 0.6.1, migration na SQL halisi; hakuna mock ya query results |
 | Usanidi wa Netlify | **PASS** — TOML halali, `public` pekee inachapishwa, `/supadmin` rewrite na `/api/*` function route |
 | First-admin UI | **PASS** — DOM references na majaribio ya state transitions; token/password hazihifadhiwi kwenye URL au localStorage |
+| Netlify production deployment | **PASS** — commit `cfe1e27`, deployment `6b15d029e8b148616ae41570`; published, Function moja, migration moja kwenye production |
+| Netlify Database connectivity | **PASS** — `https://masjidomari.netlify.app/api/health` ilirudisha `{ "ok": true }` baada ya query ya database |
+| Tovuti ya production | **PASS** — ukurasa wenye logo halisi, cream/gold neumorphism na Arabic patterns unaonekana kwenye `https://masjidomari.netlify.app/` |
+| First-admin production state | **EXPECTED** — `/supadmin` inaonyesha maandalizi; `/api/setup/status` ilirudisha `{ "required": true, "enabled": false }` kabla ya mmiliki kuweka secret |
+| Custom domain | **PENDING** — `masjidomar.online` na `www.masjidomar.online` zimeongezwa; DNS verification na custom-domain TLS bado zinahitaji kukamilika |
 | Logo ya mmiliki | **PASS** — SHA-256 ya asset ni sawa na faili lililotolewa; jina limepewa extension inayolingana na WEBP bytes zake |
 | CLI ya kuunda admin, reset na backup | **PASS** kwenye database za muda |
 | Ukurasa wa wasikilizaji kwenye browser | **PASS** — neumorphism, logo, Arabic patterns, player, mada, maoni na ratiba vinaonekana |
@@ -36,7 +41,7 @@ Tarehe: **7 Desemba 2026**, saa za Afrika/Dar es Salaam. Matokeo haya yanahusu s
 
 ## Mipaka ya ukaguzi
 
-- Majaribio ya Postgres yametumia PGlite ndani ya mazingira ya ukaguzi. Uunganishaji wa Netlify Database ya production lazima uhakikiwe pia kwenye deployment iliyochapishwa.
+- Integration tests za Postgres zimetumia PGlite ndani ya mazingira ya ukaguzi. Production connectivity imehakikiwa tofauti kwa API health check kwenye Netlify baada ya migration kufanikiwa. Authenticated dashboard ya production bado inasubiri mmiliki kuunda akaunti yake.
 - Netlify tests zinajumuisha setup ya admin mmoja chini ya requests zinazoshindana, secure cookies, CSRF/Origin, moderation, ratiba, persistence baada ya restart, persistent rate limits, session expiry na password rotation. Regression mbili zinazuia login iliyochelewa kutumia password ya zamani na mutation iliyokuwa njiani baada ya logout.
 
 - Dashboard baada ya login imekaguliwa kupitia source/DOM references na API integration tests; mzunguko mzima wa authenticated dashboard haukuendeshwa kwa browser katika mazingira haya.
