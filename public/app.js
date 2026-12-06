@@ -44,6 +44,17 @@
       return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
     } catch { return ''; }
   }
+  function configurePlayer(source) {
+    const widget = $('casterPlayer');
+    const url = source ? new URL(source) : null;
+    const useWidget = url?.origin === 'https://widgets.cloud.caster.fm' && url.pathname === '/player/';
+    if (useWidget && widget.getAttribute('src') !== source) widget.src = source;
+    if (!useWidget && widget.hasAttribute('src')) widget.removeAttribute('src');
+    show('casterPlayer', useWidget);
+    show('nativePlayerStage', !useWidget);
+    show('nativePlayerCaption', !useWidget);
+    return useWidget ? '' : source;
+  }
   function timezone() { return state.station?.timezone || 'Africa/Dar_es_Salaam'; }
   function now() { return new Date(Date.now() + state.clockOffset); }
   function stationParts() {
@@ -199,7 +210,7 @@
       state.station = data.station;
       const serverTime = Date.parse(data.serverTime);
       if (Number.isFinite(serverTime)) state.clockOffset = serverTime - Date.now();
-      const nextSource = state.station.streamEnabled ? sourceUrl(state.station.streamUrl) : '';
+      const nextSource = configurePlayer(state.station.streamEnabled ? sourceUrl(state.station.streamUrl) : '');
       if (state.source !== nextSource) {
         const wasPlaying = state.expected;
         pause(); state.source = nextSource;

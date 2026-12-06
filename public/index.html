@@ -76,7 +76,7 @@
         <span id="liveBadge" class="status-badge">Redio ya mtandaoni</span>
       </div>
       <p id="stationAnnouncement" class="station-announcement" role="status" hidden></p>
-      <div class="player-stage">
+      <div class="player-stage" id="nativePlayerStage">
         <svg id="waveform" class="waveform" viewBox="0 0 1200 240" preserveAspectRatio="none" aria-hidden="true">
           <defs><linearGradient id="wave-fade"><stop stop-color="#9b773b" stop-opacity="0"/><stop offset=".13" stop-color="#b08a45" stop-opacity=".8"/><stop offset=".48" stop-color="#c0a36b"/><stop offset=".87" stop-color="#9c7533" stop-opacity=".85"/><stop offset="1" stop-color="#b08a45" stop-opacity="0"/></linearGradient></defs>
           <g class="wave-layer">
@@ -118,7 +118,7 @@
           </button>
         </div>
       </div>
-      <div class="player-caption">
+      <div class="player-caption" id="nativePlayerCaption">
         <h2 id="playerStatus">Sikiliza moja kwa moja</h2>
         <p id="playerHint" class="player-hint" role="status" aria-live="polite">Karibu katika redio ya Masjid Omar Bin Khatwaab.</p>
         <div class="player-controls">
@@ -133,6 +133,7 @@
         <button id="refreshStation" class="text-button" type="button" hidden>Pakia taarifa tena</button>
         <button id="retryButton" class="text-button" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Jaribu tena</button>
       </div>
+      <iframe id="casterPlayer" class="caster-player" title="Sikiliza redio ya MasjiOmar kupitia Caster.fm" referrerpolicy="strict-origin" hidden></iframe>
       <audio id="radioAudio" preload="none" playsinline></audio>
     </section>
 
