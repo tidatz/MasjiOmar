@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+!.env.radio.example
+data/
+backups/
+node_modules/
+*.sqlite*
+*.db*
+*.log
+.DS_Store
+.openai/
+test-results/
