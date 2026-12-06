@@ -2,7 +2,7 @@
 
 Mwongozo huu unaelezea deployment ya **frontend, API, PostgreSQL na Super Admin** kupitia Netlify. Unatumia code iliyopo kwenye repository; hauhitaji kuweka akaunti ya admin au secret ndani ya HTML.
 
-Deployment ya kwanza ya full stack ilihakikiwa **7 Desemba 2026** kwenye [masjidomari.netlify.app](https://masjidomari.netlify.app/): Function moja na migration moja zilifanikiwa; `/api/health` ilirudisha `ok: true`. Hali na mipaka ya ukaguzi ipo kwenye [VERIFICATION.md](VERIFICATION.md). Maelekezo yanayofuata pia yanaelezea kazi ya mmiliki ya kuanzisha admin, DNS na chanzo cha audio.
+Full stack imehakikiwa **7 Desemba 2026** kwenye [masjidomar.online](https://masjidomar.online/): branding inaonekana, DNS na HTTPS zimefanikiwa, na `/api/health` imerudisha `ok: true`. HTTP na `www` zinaelekezwa kwenye HTTPS ya domain kuu. Deployment iliyohakikiwa ni `6b15d648a193e3652c50b59d` (`main@a66a09b`), saa 00:40 EAT; imeweka origin ya production kwenye Function. Deployment ya kwanza ilikuwa tayari imechapisha Function moja na kutumia migration moja. Hali na mipaka ya ukaguzi ipo kwenye [VERIFICATION.md](VERIFICATION.md). Mmiliki bado anahitaji kuanzisha admin, kuweka chanzo cha audio na kukamilisha uthibitisho wa barua pepe ya usajili wa domain kwenye Namecheap.
 
 ## 1. Project inayolengwa
 
@@ -12,7 +12,7 @@ Deployment ya kwanza ya full stack ilihakikiwa **7 Desemba 2026** kwenye [masjid
 | Site ID | `3ddf2ba8-8888-48b5-b8b8-1ca9ac39de3f` |
 | GitHub repository | `tidatz/MasjiOmar` |
 | Production branch | `main` |
-| Domain inayolengwa | `masjidomar.online` |
+| Domain ya production | `masjidomar.online` |
 | Ukurasa wa wasikilizaji | `/` |
 | Usimamizi | `/supadmin` |
 | API | `/api/*` |
@@ -74,7 +74,7 @@ Katika Netlify, hakikisha variable inapatikana kwenye **Functions** au **all sco
 
 Wrapper hutumia URL/origin inayotolewa na Netlify, ikiwemo URL ya site kwenye platform context. `PUBLIC_ORIGIN` ni override ya hiari pale configuration yako inapohitaji origin maalumu.
 
-Usiweke `PUBLIC_ORIGIN=https://masjidomar.online` kabla domain hiyo haijaunganishwa na kuwa ndiyo origin halisi unayotumia. Origin isiyolingana inaweza kusababisha ombi la login/setup likataliwe. Anza na URL ya deployment inayofanya kazi; unganisha custom domain kupitia Netlify, kisha hakikisha origin yake inaendana na configuration.
+Kwa production hii, `PUBLIC_ORIGIN=https://masjidomar.online` imehifadhiwa kwa scope ya **Functions** pekee na context ya **Production**. Imetumika kwenye redeploy iliyofanikiwa `6b15d648a193e3652c50b59d` ya saa 00:40 EAT, 7 Desemba 2026. Domain hiyo na HTTPS yake zimehakikiwa. Kwa installation nyingine, weka override inayolingana na origin inayofanya kazi; origin isiyolingana inaweza kusababisha ombi la login/setup likataliwe. Kila mabadiliko ya environment yanahitaji deployment mpya.
 
 `DATABASE_PATH`, `HOST`, `PORT`, `TRUST_PROXY` na `DOMAIN` katika mwongozo wa SQLite/Docker si mbadala wa configuration ya Netlify Database. Usipakie SQLite yako kama faili la data la Function.
 
@@ -133,28 +133,28 @@ Usiweke password ya broadcaster/Icecast admin ndani ya listener URL. URL ambayo 
 
 ## 8. Custom domain
 
-Unganisha `masjidomar.online` kwenye domain settings za project ya Netlify. Tumia rekodi za DNS zinazoonyeshwa kwa project yako na hakikisha HTTPS imekamilika.
+`masjidomar.online` na `www.masjidomar.online` zimeunganishwa kwenye project ya Netlify. Ukaguzi wa **7 Desemba 2026** umethibitisha DNS na HTTPS kufanya kazi.
 
-Domain kuu na `www` tayari zimeongezwa kwenye project; ukaguzi wa 7 Desemba 2026 ulionyesha **Pending DNS verification**. Netlify ilionyesha rekodi hizi kwa DNS provider wa domain:
+Rekodi hizi mbili zimehifadhiwa kwenye Namecheap. ALIAS ya `@` imechukua nafasi ya URL redirect ya awali:
 
-| Host | Aina | Thamani |
-|---|---|---|
-| `@` / `masjidomar.online` | ALIAS, ANAME au flattened CNAME, ikiwa provider anaruhusu | `apex-loadbalancer.netlify.com` |
-| `@` / `masjidomar.online` | A, kama mbadala wa mstari wa juu | `75.2.60.5` |
-| `www` | CNAME | `masjidomari.netlify.app` |
+| Host | Aina | Thamani | TTL |
+|---|---|---|---|
+| `@` / `masjidomar.online` | ALIAS | `apex-loadbalancer.netlify.com` | Dakika 1 |
+| `www` | CNAME | `masjidomari.netlify.app` | Dakika 30 |
 
-Tumia njia moja inayofaa kwa apex domain; usiongeze ALIAS na A mbadala kama rekodi zinazoshindana. Hifadhi rekodi nyingine za domain, hasa MX/TXT za email. Kagua existing A/AAAA/CNAME za website kabla ya kuzibadilisha. Netlify itahitaji DNS sahihi kabla ya kutoa TLS certificate ya custom domain. URL ya `https://masjidomari.netlify.app/` bado inafanya kazi wakati domain inasubiri.
+Netlify imeripoti **DNS verification successful** na **HTTPS enabled**. Cheti cha Let's Encrypt kinahusu `masjidomar.online` na `www.masjidomar.online`; kiliundwa **7 Desemba 2026, 00:39 EAT**. Dashboard inaonyesha kujisasisha kiotomatiki kabla ya **6 Machi 2027**. `http://masjidomar.online/` inaelekezwa HTTPS, na `https://www.masjidomar.online/` inaelekezwa `https://masjidomar.online/`.
+
+Hifadhi rekodi nyingine za domain, hasa MX/TXT za email; usiongeze rekodi ya A inayoshindana na ALIAS iliyowekwa. **Namecheap bado inaonyesha Needs to be verified kwa registrant contact email.** Mmiliki akamilishe uthibitisho wa barua pepe ya usajili wa domain. Kufanya kazi kwa DNS na HTTPS hakumaanishi hatua hiyo imekamilika.
 
 Usifuate hatua za README zinazosema kupeleka `A` record ya domain kuu kwenye VPS ikiwa website hii inabaki Netlify. Hatua hizo ni za deployment mbadala ya Docker/SQLite. Audio server tofauti inaweza kuwa na DNS yake kwenye subdomain tofauti.
 
-Baada ya domain kuwa tayari, kagua:
+Ukaguzi wa domain kuu umethibitisha:
 
 - `/` inafungua public page yenye logo na branding sahihi.
-- `/supadmin` inafungua login au setup inayotarajiwa.
-- `/api/health` inarudisha huduma iliyo tayari.
-- Login, kuhifadhi mada, ratiba na moderation vinafanya kazi kwenye domain hiyo.
+- `/supadmin` inaonyesha maandalizi ya mmiliki yaliyofungwa kama inavyotarajiwa, kwa kuwa akaunti na setup token bado havijawekwa.
+- `/api/health` inarudisha `{ "ok": true }`.
 
-Usiweke hitimisho la DNS/HTTPS kuwa limefanikiwa kwa kutegemea build pekee.
+Baada ya mmiliki kuweka `MASJIOMAR_SETUP_TOKEN`, kufanya deployment mpya na kuunda admin, kagua login, kuhifadhi mada, ratiba na moderation kwenye domain hiyo. Mzunguko huo wa authenticated production haujathibitishwa bado. Chanzo halisi cha sauti pia hakijawekwa.
 
 ## 9. Build na tests za source
 

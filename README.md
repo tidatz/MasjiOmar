@@ -6,7 +6,7 @@ Project kamili ya ukurasa wa wasikilizaji, API, database na usimamizi wa redio y
 
 ## Njia za kuingia
 
-| Sehemu | URL baada ya deployment ya domain |
+| Sehemu | URL ya production |
 |---|---|
 | Wasikilizaji | `https://masjidomar.online/` |
 | Super Admin | `https://masjidomar.online/supadmin` |
@@ -15,9 +15,11 @@ Msimamizi anaandika URL kwenye address bar ya browser. Ukurasa wa wasikilizaji h
 
 ## Hali ya deployment iliyohakikiwa
 
-Tarehe **7 Desemba 2026**, toleo la Netlify lilichapishwa na kuhakikiwa kwenye [masjidomari.netlify.app](https://masjidomari.netlify.app/). Build ya commit [`cfe1e27`](https://github.com/tidatz/MasjiOmar/commit/cfe1e27b1ac4e31292431499fbe96a1cb8c2c579) ilitumia migration moja kwenye PostgreSQL ya production na kuchapisha Function moja. `/api/health` ilirudisha `{ "ok": true }` na `/supadmin` ilifungua hatua ya maandalizi ya akaunti.
+Tarehe **7 Desemba 2026**, [masjidomar.online](https://masjidomar.online/) ilifungua ukurasa wenye branding sahihi, na [API health](https://masjidomar.online/api/health) ilirudisha `{ "ok": true }`. HTTP inaelekezwa moja kwa moja HTTPS; `https://www.masjidomar.online/` inaelekezwa kwenye `https://masjidomar.online/`. Netlify imethibitisha DNS na kuwasha HTTPS yenye cheti cha Let's Encrypt kwa domain kuu na `www`.
 
-**Mmiliki bado anahitaji kuanzisha Super Admin, kumalizia DNS na kuweka stream halisi.** Wakati wa ukaguzi, akaunti haikuwa imeundwa na setup ilikuwa imefungwa hadi `MASJIOMAR_SETUP_TOKEN` iwekwe. `masjidomar.online` na `www.masjidomar.online` zimeongezwa kwenye Netlify lakini zilionyesha **Pending DNS verification**; custom-domain HTTPS haikuwa tayari. URL ya Netlify hapo juu ndiyo iliyothibitishwa kufanya kazi. Hali hii ni snapshot ya ukaguzi, si ufuatiliaji unaoendelea.
+Deployment iliyohakikiwa ni `6b15d648a193e3652c50b59d`, kutoka `main@a66a09b`, saa **00:40 EAT**. Imetumia `PUBLIC_ORIGIN=https://masjidomar.online` kwa Netlify Functions katika Production. Deployment ya kwanza, commit [`cfe1e27`](https://github.com/tidatz/MasjiOmar/commit/cfe1e27b1ac4e31292431499fbe96a1cb8c2c579), ilikuwa imechapisha Function moja na kutumia migration moja kwenye PostgreSQL ya production. Rekodi halisi za DNS na matokeo ya ukaguzi zipo kwenye [docs/NETLIFY.md](docs/NETLIFY.md) na [docs/VERIFICATION.md](docs/VERIFICATION.md).
+
+**Mmiliki bado anahitaji kuanzisha Super Admin, kuweka stream halisi na kuthibitisha barua pepe ya usajili wa domain kwenye Namecheap.** `/supadmin` inaonyesha maandalizi ya mmiliki; akaunti na `MASJIOMAR_SETUP_TOKEN` bado havijawekwa, hivyo `/api/setup/status` inarudisha `{ "required": true, "enabled": false }`. Namecheap bado inaonyesha **Needs to be verified** kwa registrant contact email; mmiliki akamilishe uthibitisho huo. Hali hii ni snapshot ya ukaguzi, si ufuatiliaji unaoendelea.
 
 ## Kilichopo
 
@@ -78,7 +80,7 @@ Hii inahitaji **Git-based build yenye Functions na database**. Kupakia folder la
 
 **Hakuna default email/password.** Setup token si nenosiri la account. Bila token inayokubalika, setup inabaki imefungwa. Baada ya admin kuundwa, endpoint haikubali kuunda admin mwingine kwa njia hii. `npm run setup` inaandaa **SQLite ya kompyuta/VPS**, si PostgreSQL ya Netlify.
 
-Wrapper hutumia URL/origin ya project inayotolewa na Netlify. `PUBLIC_ORIGIN` ni override ya hiari; usiiweke kuelekea custom domain ambayo bado haijaunganishwa. Kwa `masjidomar.online`, unganisha domain kwenye Netlify na fuata rekodi za DNS zinazotolewa na project yako.
+Wrapper hutumia URL/origin ya project inayotolewa na Netlify. Kwa production hii, `PUBLIC_ORIGIN=https://masjidomar.online` imewekwa kwa scope ya **Functions** na context ya **Production**, na imetumika kwenye deployment iliyohakikiwa ya saa 00:40 EAT, 7 Desemba 2026. Kwa installation nyingine, override hii ni ya hiari na lazima ilingane na domain halisi inayofanya kazi; mabadiliko ya environment yanahitaji deployment mpya.
 
 Netlify Database inapatikana kwenye mipango inayotumia credits, na matumizi yake yanaweza kutumia credits za compute/bandwidth. Hili si ahadi ya hosting isiyo na kikomo bila gharama. Angalia matumizi na eligibility ya akaunti yako. [Maelezo ya Netlify Database](https://docs.netlify.com/build/data-and-storage/netlify-database/).
 

@@ -1,6 +1,6 @@
 # Ukaguzi wa MasjiOmar v1.1.0
 
-Tarehe: **7 Desemba 2026**, saa za Afrika/Dar es Salaam. Matokeo haya yanahusu source code hii. Hali ya deployment ya Netlify inaonekana kwenye dashboard ya project; kupita majaribio ya ndani peke yake hakuthibitishi DNS, database ya production au audio ya moja kwa moja.
+Tarehe: **7 Desemba 2026**, saa za Afrika/Dar es Salaam. Matokeo haya yanahusu source code na ukaguzi wa production baada ya redeploy ya saa **00:40 EAT**. DNS, TLS, redirects na API ya domain kuu zimehakikiwa kando na majaribio ya ndani; chanzo halisi cha audio bado hakijajaribiwa.
 
 ## Matokeo yaliyothibitishwa
 
@@ -12,17 +12,30 @@ Tarehe: **7 Desemba 2026**, saa za Afrika/Dar es Salaam. Matokeo haya yanahusu s
 | Netlify/PostgreSQL integration tests | **PASS — 16/16** kwa PGlite 0.6.1, migration na SQL halisi; hakuna mock ya query results |
 | Usanidi wa Netlify | **PASS** — TOML halali, `public` pekee inachapishwa, `/supadmin` rewrite na `/api/*` function route |
 | First-admin UI | **PASS** — DOM references na majaribio ya state transitions; token/password hazihifadhiwi kwenye URL au localStorage |
-| Netlify production deployment | **PASS** — commit `cfe1e27`, deployment `6b15d029e8b148616ae41570`; published, Function moja, migration moja kwenye production |
-| Netlify Database connectivity | **PASS** — `https://masjidomari.netlify.app/api/health` ilirudisha `{ "ok": true }` baada ya query ya database |
-| Tovuti ya production | **PASS** — ukurasa wenye logo halisi, cream/gold neumorphism na Arabic patterns unaonekana kwenye `https://masjidomari.netlify.app/` |
-| First-admin production state | **EXPECTED** — `/supadmin` inaonyesha maandalizi; `/api/setup/status` ilirudisha `{ "required": true, "enabled": false }` kabla ya mmiliki kuweka secret |
-| Custom domain | **PENDING** — `masjidomar.online` na `www.masjidomar.online` zimeongezwa; DNS verification na custom-domain TLS bado zinahitaji kukamilika |
+| Netlify production deployment | **PASS** — `main@a66a09b`, deployment `6b15d648a193e3652c50b59d`, saa 00:40 EAT; build sekunde 15, deploy sekunde 14. Deployment ya kwanza ilikuwa imechapisha Function moja na kutumia migration moja kwenye production |
+| Netlify Database connectivity | **PASS** — `https://masjidomar.online/api/health` ilirudisha `{ "ok": true }` baada ya query ya database |
+| Tovuti ya production | **PASS** — ukurasa wenye logo halisi, cream/gold neumorphism na Arabic patterns unaonekana kwenye `https://masjidomar.online/` |
+| First-admin production state | **EXPECTED** — `https://masjidomar.online/supadmin` inaonyesha maandalizi yaliyofungwa; `/api/setup/status` ilirudisha `{ "required": true, "enabled": false }`. Admin na setup token bado havijawekwa |
+| DNS ya custom domain | **PASS** — rekodi za Namecheap zimehifadhiwa; Netlify imeripoti **DNS verification successful** |
+| TLS ya custom domain | **PASS** — Netlify **HTTPS enabled**; Let's Encrypt inahusu `masjidomar.online` na `www.masjidomar.online`, cheti kiliundwa 7 Desemba 2026, 00:39 EAT |
+| Redirects | **PASS** — HTTP ya domain kuu inaelekezwa HTTPS; `https://www.masjidomar.online/` inaelekezwa `https://masjidomar.online/` |
+| Origin ya Function | **PASS** — `PUBLIC_ORIGIN=https://masjidomar.online`, scope **Functions**, context **Production**, imetumika kwenye redeploy iliyohakikiwa |
+| Uthibitisho wa registrant contact email | **PENDING** — Namecheap inaonyesha **Needs to be verified**; mmiliki anahitaji kukamilisha uthibitisho wa barua pepe ya usajili wa domain |
 | Logo ya mmiliki | **PASS** — SHA-256 ya asset ni sawa na faili lililotolewa; jina limepewa extension inayolingana na WEBP bytes zake |
 | CLI ya kuunda admin, reset na backup | **PASS** kwenye database za muda |
 | Ukurasa wa wasikilizaji kwenye browser | **PASS** — neumorphism, logo, Arabic patterns, player, mada, maoni na ratiba vinaonekana |
-| Kutuma maoni kupitia browser | **PASS** — rekodi moja iliingia database kama `pending` na haikuonekana kwenye maoni ya umma |
+| Kutuma maoni kupitia browser ya local SQLite | **PASS** — rekodi moja iliingia database ya majaribio kama `pending` na haikuonekana kwenye maoni ya umma; hili si jaribio la kuandika data ya production |
 | Player bila stream iliyowekwa | **PASS** — ilionyesha ujumbe wa kutokuwepo kwa matangazo; haikudai kwamba audio inacheza |
-| Ukurasa `/supadmin` | **PASS** — login page inaonekana, ikiwa na email na password; hakuna dashboard/data inayofunguliwa bila session |
+| Ukurasa `/supadmin` wa local SQLite | **PASS** — login page inaonekana, ikiwa na email na password; hakuna dashboard/data inayofunguliwa bila session. Hali ya production ipo kwenye mstari wa first-admin hapo juu |
+
+### Rekodi za DNS zilizohifadhiwa
+
+| Host | Aina | Thamani | TTL |
+|---|---|---|---|
+| `@` / `masjidomar.online` | ALIAS | `apex-loadbalancer.netlify.com` | Dakika 1 |
+| `www` | CNAME | `masjidomari.netlify.app` | Dakika 30 |
+
+ALIAS ya `@` imechukua nafasi ya URL redirect ya awali kwenye Namecheap. Dashboard ya Netlify inaonyesha cheti cha TLS kujisasisha kiotomatiki kabla ya **6 Machi 2027**. Matokeo haya ni snapshot ya ukaguzi, si ufuatiliaji unaoendelea.
 
 ### Integration tests zinahusu nini?
 
@@ -48,7 +61,7 @@ Tarehe: **7 Desemba 2026**, saa za Afrika/Dar es Salaam. Matokeo haya yanahusu s
 - Responsive CSS imejumuishwa na kukaguliwa kwenye source. Jaribio kwenye simu halisi/aina mbalimbali za browser halijafanywa.
 - Hakuna stream halisi ya msikiti iliyotolewa. Audio ya moja kwa moja, codec compatibility na encoder havijajaribiwa na chanzo halisi cha sauti.
 - Docker Engine haikupatikana kwenye mazingira ya ukaguzi. Docker images, Caddy certificate issuance na optional Icecast stack hazijaendeshwa hapa. Configuration na nyaraka zimekaguliwa; fanya deployment smoke test kwenye server lengwa.
-- Custom domain `masjidomar.online` inahitaji DNS na TLS zilizo halali. Usichukulie default URL ya Netlify kuwa uthibitisho kwamba custom domain imeunganishwa.
+- DNS, TLS, redirects, public page, `/supadmin` na `/api/health` zimehakikiwa kwenye domain kuu. Login na mabadiliko ya admin kwenye production bado vinahitaji akaunti kuundwa na mmiliki; Namecheap pia bado inahitaji uthibitisho wa registrant contact email.
 - Hakuna load test, penetration test ya nje au security certification iliyofanywa. Toleo la Netlify linatumia Postgres inayoshirikishwa na function instances; toleo la Docker/Node hutumia SQLite kwenye persistent local disk ya instance moja.
 
 ## Kurudia ukaguzi kwenye kompyuta/server
