@@ -254,7 +254,7 @@
     setText('pendingBadge', stats.pendingComments ?? 0); show('pendingBadge', Number(stats.pendingComments) > 0);
     const program = result.station?.program || {};
     setText('overviewCategory', program.category || 'MAUDHUI YA REDIO'); setText('overviewProgram', program.title || 'Karibu MasjiOmar'); setText('overviewSubtitle', program.subtitle || 'Weka maelezo ya mada kwenye sehemu ya matangazo.');
-    const enabled = Boolean(result.station?.streamEnabled && result.station?.streamUrl && !result.station.streamUrl.startsWith('https://widgets.cloud.caster.fm/'));
+    const enabled = Boolean(result.station?.streamEnabled && result.station?.streamUrl);
     setText('overviewStreamState', enabled ? 'Stream imewezeshwa' : 'Stream haijawezeshwa'); $('overviewStreamState').classList.toggle('good', enabled);
     setText('overviewStreamHelp', enabled ? 'Wasikilizaji wanaweza kujaribu kusikiliza stream iliyowekwa.' : 'Weka anwani ya stream na uwashe matangazo ukiwa tayari.');
     renderRecentComments(Array.isArray(result.recentComments) ? result.recentComments : []);
@@ -282,7 +282,6 @@
 
   function renderBroadcast() {
     const station = state.station || {}; $('streamEnabled').checked = Boolean(station.streamEnabled); $('streamUrl').value = station.streamUrl || '';
-    show('streamSourceNotice', $('streamUrl').value.startsWith('https://widgets.cloud.caster.fm/'));
     $('programCategory').value = station.program?.category || ''; $('programTitleInput').value = station.program?.title || ''; $('programSubtitleInput').value = station.program?.subtitle || '';
     $('speakerIconInput').value = station.program?.speakerIcon || 'mic';
     $('topicIconInput').value = station.program?.topicIcon || 'topic';

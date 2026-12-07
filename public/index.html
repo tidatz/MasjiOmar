@@ -59,10 +59,9 @@
           <span class="brand-caption" data-mosque-name>Masjid Omar Bin Khatwaab</span>
         </a>
       </div>
-      <nav class="header-actions radio-actions" aria-label="Huduma za redio">
-        <button type="button" class="icon-button" id="openSchedule" aria-label="Ratiba" title="Ratiba" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></button>
-        <button type="button" class="icon-button" id="openComments" aria-label="Maoni" title="Maoni" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></button>
-      </nav>
+      <button class="hijri-date" id="openSchedule" type="button" aria-haspopup="dialog" aria-controls="ratiba" aria-label="Fungua ratiba">
+        <time id="hijriDate" lang="ar" dir="rtl">—</time>
+      </button>
     </div>
   </header>
 
@@ -107,7 +106,7 @@
             <path d="M0,165.0 L12,166.8 L24,167.5 L36,167.2 L48,165.6 L60,162.9 L72,159.1 L84,154.1 L96,148.2 L108,141.4 L120,133.9 L132,125.9 L144,117.6 L156,109.2 L168,100.9 L180,92.9 L192,85.5 L204,78.8 L216,73.1 L228,68.4 L240,65.0 L252,63.0 L264,62.3 L276,63.0 L288,65.1 L300,68.6 L312,73.3 L324,79.1 L336,86.0 L348,93.6 L360,101.9 L372,110.6 L384,119.4 L396,128.2 L408,136.8 L420,144.9 L432,152.3 L444,158.8 L456,164.4 L468,168.8 L480,171.9 L492,173.6 L504,174.0 L516,173.0 L528,170.6 L540,166.8 L552,161.8 L564,155.6 L576,148.5 L588,140.5 L600,131.9 L612,122.8 L624,113.5 L636,104.3 L648,95.2 L660,86.6 L672,78.7 L684,71.6 L696,65.6 L708,60.9 L720,57.5 L732,55.6 L744,55.2 L756,56.3 L768,59.0 L780,63.2 L792,68.8 L804,75.6 L816,83.5 L828,92.4 L840,101.9 L852,111.8 L864,122.0 L876,132.0 L888,141.7 L900,150.8 L912,159.1 L924,166.4 L936,172.5 L948,177.3 L960,180.6 L972,182.4 L984,182.7 L996,181.5 L1008,178.9 L1020,175.0 L1032,169.9 L1044,163.8 L1056,157.0 L1068,149.5 L1080,141.7 L1092,133.8 L1104,126.0 L1116,118.4 L1128,111.4 L1140,105.0 L1152,99.4 L1164,94.8 L1176,91.1 L1188,88.5 L1200,86.9" fill="none" stroke="url(#wave-fade)" stroke-width="1.5" opacity="0.59"/>
           </g>
         </svg>
-        <div class="player-orbit">
+        <div class="player-orbit" id="playerOrbit">
           <button id="playButton" class="play-button" type="button" aria-label="Anza kusikiliza redio" aria-pressed="false" aria-describedby="playerHint">
             <svg id="playerIconPlay" class="icon play-icon" aria-hidden="true"><use href="#i-play"/></svg>
             <svg id="playerIconPause" class="icon" aria-hidden="true" hidden><use href="#i-pause"/></svg>
@@ -129,6 +128,9 @@
         <button id="refreshStation" class="text-button" type="button" hidden>Pakia taarifa tena</button>
         <button id="retryButton" class="text-button" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Jaribu tena</button>
       </div>
+      <div id="embeddedPlayer" class="embedded-player" hidden>
+        <iframe id="casterPlayer" title="Player ya matangazo" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="strict-origin"></iframe>
+      </div>
       <audio id="radioAudio" preload="none" playsinline></audio>
       <div class="program-overview radio-program" aria-label="Taarifa za kipindi">
         <p id="speakerLine" class="program-detail" hidden><svg class="icon" aria-hidden="true"><use id="speakerIcon" href="#i-mic"/></svg><span id="programSubtitle"></span></p>
@@ -139,8 +141,11 @@
       </div>
     </section>
 
-    <dialog id="maoni" class="radio-dialog chat-sheet" aria-labelledby="commentsTitle">
-      <div class="dialog-header"><h2 id="commentsTitle">Maoni</h2><form method="dialog"><button class="icon-button" aria-label="Funga maoni"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form></div>
+    <div class="comment-actions">
+      <button class="icon-button" id="openComments" type="button" aria-label="Maoni" title="Maoni" aria-controls="maoni" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></button>
+    </div>
+    <section id="maoni" class="chat-sheet" aria-labelledby="commentsTitle" hidden>
+      <div class="dialog-header"><h2 id="commentsTitle">Maoni</h2><button class="icon-button" id="closeComments" type="button" aria-label="Funga maoni"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
       <div id="commentScroll" class="chat-scroll" tabindex="0" role="region" aria-label="Maoni ya wasikilizaji">
         <div id="pinnedComment" class="pinned-comment" hidden></div>
         <div id="commentList" class="comment-list" aria-live="polite" aria-relevant="additions"></div>
@@ -157,7 +162,7 @@
         </div>
         <div class="sr-only" aria-hidden="true"><label for="commentWebsite">Website</label><input id="commentWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div>
       </form>
-    </dialog>
+    </section>
 
     <dialog id="ratiba" class="radio-dialog" aria-labelledby="scheduleTitle">
       <div class="dialog-header"><h2 id="scheduleTitle">Ratiba</h2><form method="dialog"><button class="icon-button" aria-label="Funga ratiba"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form></div>

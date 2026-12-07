@@ -408,16 +408,24 @@ body[data-player-state='playing'] .play-button { background: var(--radio-red); c
 .radio-dialog .dialog-header h2 { font-size: 20px; }
 .radio-dialog .schedule-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
-.chat-sheet[open] {
+.comment-actions {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 900px;
+  margin: -18px auto 12px;
+}
+.comment-actions .icon-button { color: var(--gold-dark); background: #fff; }
+.chat-sheet {
   display: flex;
   flex-direction: column;
-  inset: auto 0 0;
-  width: min(100%, 590px);
-  height: min(82dvh, 680px);
-  max-height: calc(100dvh - 12px);
-  margin: 0 auto;
-  padding: 14px 16px 0;
-  border-radius: 22px 22px 0 0;
+  width: min(100%, 660px);
+  height: min(53dvh, 460px);
+  min-height: min(275px, 75dvh);
+  margin: 0 auto 24px;
+  padding: 12px 14px 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
   overflow: hidden;
 }
 .chat-sheet .dialog-header { flex: 0 0 auto; margin: 0; padding: 0 0 8px; border-bottom: 1px solid var(--line); }
@@ -433,3 +441,41 @@ body[data-player-state='playing'] .play-button { background: var(--radio-red); c
 .chat-composer textarea { resize: none; max-height: 90px; field-sizing: content; }
 .chat-composer .primary-button { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
 .chat-scroll .text-button { margin: 10px auto; display: flex; }
+
+.hijri-date {
+  margin-inline-start: auto;
+  min-height: 44px;
+  padding: 6px clamp(8px, 2vw, 16px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #edf3ff;
+  color: var(--gold-dark);
+  font: 400 clamp(15px, 4vw, 22px)/1.25 'Masji Arabic', 'Noto Naskh Arabic', serif;
+  text-align: center;
+}
+.embedded-player {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 550px);
+  margin: 10px auto;
+  padding: 7px;
+  border: 1px solid #fff;
+  border-radius: 19px;
+  background: #e6efffb3;
+  backdrop-filter: blur(8px);
+}
+.embedded-player iframe {
+  display: block;
+  width: 100%;
+  height: 340px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+}
+.uses-embedded-player .player-stage {
+  position: absolute;
+  inset: 46px 0 auto;
+  height: clamp(140px, 35vw, 300px);
+  opacity: .48;
+  pointer-events: none;
+}

@@ -12,6 +12,8 @@
     return element;
   };
   const audio = $('radioAudio');
+  const casterPlayer = $('casterPlayer');
+  const casterFrameOrigin = location.hostname === 'masjidomari.netlify.app' ? 'https://masjidomar.online' : 'https://masjidomari.netlify.app';
   const state = { station: null, source: '', player: 'unconfigured', expected: false, attempt: 0, clockOffset: 0, sending: false, stationBusy: false, commentSequence: 0, scheduleSequence: 0, commentSignature: '', error: '' };
   let connectionTimer;
   let audioContext;
@@ -46,11 +48,49 @@
       return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
     } catch { return ''; }
   }
+  function configurePlayer(source) {
+    const url = source ? new URL(source) : null;
+    const useWidget = url?.origin === 'https://widgets.cloud.caster.fm' && url.pathname === '/player/';
+    if (useWidget) {
+      const embed = new URL('/radio-player', casterFrameOrigin);
+      for (const name of ['token', 'theme', 'color', 'channelId']) {
+        if (url.searchParams.has(name)) embed.searchParams.set(name, url.searchParams.get(name));
+      }
+      if (casterPlayer.src !== embed.href) casterPlayer.src = embed.href;
+    } else if (casterPlayer.hasAttribute('src')) {
+      casterPlayer.removeAttribute('src');
+      casterPlayer.style.removeProperty('height');
+    }
+    show('embeddedPlayer', useWidget);
+    show('playerOrbit', !useWidget);
+    show('nativePlayerCaption', !useWidget);
+    $('sikiliza').classList.toggle('uses-embedded-player', useWidget);
+    return useWidget ? '' : source;
+  }
+  window.addEventListener('message', ({ origin, source, data }) => {
+    if (origin !== casterFrameOrigin || source !== casterPlayer.contentWindow) return;
+    if (data?.type !== 'masjiomar:caster-size' || !Number.isInteger(data.height) || data.height < 100 || data.height > 1200) return;
+    casterPlayer.style.height = `${data.height}px`;
+  });
   function timezone() { return state.station?.timezone || 'Africa/Dar_es_Salaam'; }
   function now() { return new Date(Date.now() + state.clockOffset); }
   function stationParts() {
     const parts = new Intl.DateTimeFormat('en-CA', { timeZone: timezone(), year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now());
     return Object.fromEntries(parts.filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
+  }
+  function updateHijriDate() {
+    const date = now();
+    const options = { timeZone: timezone(), day: 'numeric', month: 'long', year: 'numeric' };
+    const ummAlQura = new Intl.DateTimeFormat('ar-SA', { ...options, calendar: 'islamic-umalqura' });
+    const formatter = ummAlQura.resolvedOptions().calendar === 'islamic-umalqura'
+      ? ummAlQura : new Intl.DateTimeFormat('ar-SA', { ...options, calendar: 'islamic-civil' });
+    const label = formatter.format(date);
+    const parts = stationParts();
+    const time = $('hijriDate');
+    if (time.textContent === label) return;
+    time.textContent = label;
+    time.dateTime = `${parts.year}-${parts.month}-${parts.day}`;
+    $('openSchedule').setAttribute('aria-label', `Fungua ratiba, tarehe ya Hijria ${label}`);
   }
   function selectedDate() {
     const parts = stationParts();
@@ -223,9 +263,9 @@
       state.station = data.station;
       const serverTime = Date.parse(data.serverTime);
       if (Number.isFinite(serverTime)) state.clockOffset = serverTime - Date.now();
+      updateHijriDate();
       const configured = state.station.streamEnabled ? sourceUrl(state.station.streamUrl) : '';
-      const legacyWidget = configured.startsWith('https://widgets.cloud.caster.fm/player/');
-      const nextSource = legacyWidget ? '' : configured;
+      const nextSource = configurePlayer(configured);
       show('nativeVolume', Boolean(nextSource));
       if (state.source !== nextSource) {
         const wasPlaying = state.expected;
@@ -263,15 +303,20 @@
   }
   on('refreshStation', 'click', loadStation);
   on('openSchedule', 'click', () => { $('ratiba').showModal(); loadSchedule(); });
-  on('openComments', 'click', () => {
+  function toggleComments(open) {
+    show('maoni', open);
+    $('openComments').setAttribute('aria-expanded', String(open));
+    if (!open) { $('openComments').focus(); return; }
     olderComments = [];
     loadedOlder = false;
     commentCursor = null;
     state.commentSignature = '';
-    $('maoni').showModal();
     $('commentScroll').scrollTop = 0;
     loadComments();
-  });
+  }
+  on('openComments', 'click', () => toggleComments($('maoni').hidden));
+  on('closeComments', 'click', () => toggleComments(false));
+
   async function loadSchedule() {
     const sequence = ++state.scheduleSequence;
     const selected = selectedDate();
@@ -430,16 +475,18 @@
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) $('logoDialog').close();
   });
   renderPlayer('unconfigured'); renderVolume(); setCommentAvailability();
+  updateHijriDate();
   loadStation();
   setInterval(() => {
+    if (document.visibilityState === 'visible') updateHijriDate();
     if (document.visibilityState === 'visible' || state.expected) loadStation();
-    if (document.visibilityState === 'visible' && $('maoni').open) loadComments();
+    if (document.visibilityState === 'visible' && !$('maoni').hidden) loadComments();
     if (document.visibilityState === 'visible' && $('ratiba').open) loadSchedule();
   }, 15000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     loadStation();
-    if ($('maoni').open) loadComments();
+    if (!$('maoni').hidden) loadComments();
     if ($('ratiba').open) loadSchedule();
   });
 })();
