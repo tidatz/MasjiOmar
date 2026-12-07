@@ -465,18 +465,43 @@ body[data-player-state='playing'] .play-button { background: var(--radio-red); c
   border-radius: 12px;
   background: #fff;
 }
-/* Frost the widget artwork while leaving its playback controls interactive. */
+/* The opening exposes the widget’s real Play/Stop control so it receives user input. */
+.embedded-player::before,
 .embedded-player::after {
   content: "";
   position: absolute;
-  inset: 7px 7px 38%;
-  border-radius: 12px 12px 0 0;
-  background: linear-gradient(to bottom, #f3f7ff5c, #f3f7ff26);
-  -webkit-backdrop-filter: blur(7px);
-  backdrop-filter: blur(7px);
-  -webkit-mask-image: linear-gradient(#000 80%, transparent);
-  mask-image: linear-gradient(#000 80%, transparent);
   pointer-events: none;
+}
+.embedded-player::after {
+  --play-right: 20px;
+  --play-bottom: 20px;
+  --play-width: 124px;
+  --play-height: 38px;
+  --play-x: calc(100% - var(--play-right) - var(--play-width));
+  --play-y: calc(100% - var(--play-bottom) - var(--play-height));
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 50% 38%, #fbfdff, #e3edfc 76%, #d8e6fb);
+  clip-path: polygon(evenodd,
+    0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    var(--play-x) var(--play-y),
+    calc(100% - var(--play-right)) var(--play-y),
+    calc(100% - var(--play-right)) calc(100% - var(--play-bottom)),
+    var(--play-x) calc(100% - var(--play-bottom)),
+    var(--play-x) var(--play-y));
+}
+.embedded-player::before {
+  z-index: 2;
+  inset: 12% 8% 24%;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 84' fill='none'%3E%3Cpath d='M4 44C36 44 42 17 75 17S118 67 157 67 205 14 240 14 284 44 316 44' stroke='%235d92dc' stroke-width='3'/%3E%3Cpath d='M4 49C43 49 49 29 75 29S121 57 157 57 208 26 240 26 282 49 316 49' stroke='%237bafea' stroke-width='2'/%3E%3Cpath d='M4 51C38 51 52 41 75 41S124 51 157 51 218 38 240 38 286 51 316 51' stroke='%2394c2f1' stroke-width='2'/%3E%3C/svg%3E");
+}
+@media (prefers-reduced-motion: no-preference) {
+  .embedded-player::before { animation: widget-wave 3.2s ease-in-out infinite alternate; }
+}
+@keyframes widget-wave {
+  from { transform: scaleY(.72); opacity: .68; }
+  to { transform: scaleY(1.12); opacity: 1; }
 }
 .uses-embedded-player .player-stage {
   position: absolute;
