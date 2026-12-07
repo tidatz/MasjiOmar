@@ -254,7 +254,7 @@
     setText('pendingBadge', stats.pendingComments ?? 0); show('pendingBadge', Number(stats.pendingComments) > 0);
     const program = result.station?.program || {};
     setText('overviewCategory', program.category || 'MAUDHUI YA REDIO'); setText('overviewProgram', program.title || 'Karibu MasjiOmar'); setText('overviewSubtitle', program.subtitle || 'Weka maelezo ya mada kwenye sehemu ya matangazo.');
-    const enabled = Boolean(result.station?.streamEnabled && result.station?.streamUrl);
+    const enabled = Boolean(result.station?.streamEnabled && result.station?.streamUrl && !result.station.streamUrl.startsWith('https://widgets.cloud.caster.fm/'));
     setText('overviewStreamState', enabled ? 'Stream imewezeshwa' : 'Stream haijawezeshwa'); $('overviewStreamState').classList.toggle('good', enabled);
     setText('overviewStreamHelp', enabled ? 'Wasikilizaji wanaweza kujaribu kusikiliza stream iliyowekwa.' : 'Weka anwani ya stream na uwashe matangazo ukiwa tayari.');
     renderRecentComments(Array.isArray(result.recentComments) ? result.recentComments : []);
@@ -282,6 +282,7 @@
 
   function renderBroadcast() {
     const station = state.station || {}; $('streamEnabled').checked = Boolean(station.streamEnabled); $('streamUrl').value = station.streamUrl || '';
+    show('streamSourceNotice', $('streamUrl').value.startsWith('https://widgets.cloud.caster.fm/'));
     $('programCategory').value = station.program?.category || ''; $('programTitleInput').value = station.program?.title || ''; $('programSubtitleInput').value = station.program?.subtitle || '';
     $('speakerIconInput').value = station.program?.speakerIcon || 'mic';
     $('topicIconInput').value = station.program?.topicIcon || 'topic';
@@ -416,6 +417,17 @@
       const top = make('div', 'moderation-top'); const avatar = make('span', 'avatar', initialLetters(comment.name)); avatar.setAttribute('aria-hidden', 'true');
       const identity = make('div', 'moderation-identity'); const time = make('time', '', formatTime(comment.createdAt)); if (comment.createdAt) time.setAttribute('datetime', comment.createdAt); identity.append(make('strong', '', comment.name), time); top.append(avatar, identity, statusPill(comment.status));
       const actions = make('div', 'moderation-actions');
+      if (comment.status === 'approved') {
+        const pinned = comment.id === result.pinnedId;
+        if (pinned) top.append(make('span', 'status-pill', 'Imebandikwa'));
+        const button = actionButton(pinned ? 'Ondoa pin' : 'Bandika juu', 'pin', 'button secondary', async target => {
+          await busy(target, () => api(`/api/admin/comments/${encodeURIComponent(comment.id)}`, { method: 'PATCH', data: { pinned: !pinned } }));
+          await loadComments();
+          notify(pinned ? 'Pin imeondolewa.' : 'Maoni yamebandikwa juu.');
+        });
+        button.append(make('span', '', pinned ? 'Ondoa pin' : 'Bandika juu'));
+        actions.append(button);
+      }
       const addStatusAction = (status, label, emblem, primary = false) => {
         if (comment.status === status) return;
         const button = make('button', `button ${primary ? 'primary' : 'secondary'}`); button.type = 'button'; button.append(icon(emblem), make('span', '', label));

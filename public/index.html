@@ -117,7 +117,7 @@
       </div>
       <div class="player-caption" id="nativePlayerCaption">
         <p id="playerHint" class="player-hint" role="status" aria-live="polite">Karibu katika redio ya Masjid Omar Bin Khatwaab.</p>
-        <div class="player-controls">
+        <div class="player-controls" id="nativeVolume" hidden>
           <button type="button" id="muteButton" class="volume-button" aria-label="Zima sauti" aria-pressed="false">
             <svg id="volumeIcon" class="icon" aria-hidden="true"><use href="#i-volume"/></svg>
             <svg id="muteIcon" class="icon" aria-hidden="true" hidden><use href="#i-mute"/></svg>
@@ -136,33 +136,27 @@
       </div>
       <div id="announcementTicker" class="announcement-ticker" aria-label="Taarifa" hidden>
         <div class="ticker-window"><div class="ticker-track"><span id="stationAnnouncement" dir="auto"></span><span id="announcementRepeat" dir="auto" aria-hidden="true"></span></div></div>
-        <button id="tickerToggle" class="icon-button" type="button" aria-label="Sitisha kusogea kwa taarifa" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
       </div>
     </section>
 
-    <dialog id="streamDialog" class="radio-dialog" aria-labelledby="streamTitle">
-      <div class="dialog-header"><h2 id="streamTitle">Sikiliza</h2><form method="dialog"><button class="icon-button" aria-label="Funga player"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form></div>
-      <iframe id="casterPlayer" class="caster-player" title="Player ya matangazo" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="strict-origin" hidden></iframe>
-    </dialog>
-
-    <dialog id="maoni" class="radio-dialog" aria-labelledby="commentsTitle">
+    <dialog id="maoni" class="radio-dialog chat-sheet" aria-labelledby="commentsTitle">
       <div class="dialog-header"><h2 id="commentsTitle">Maoni</h2><form method="dialog"><button class="icon-button" aria-label="Funga maoni"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form></div>
-      <p id="commentsNotice" class="comments-notice" role="status" hidden></p>
-        <form id="commentForm">
-          <div class="form-field">
-            <label class="form-label" for="commenterName">Jina lako</label>
-            <input class="text-input" id="commenterName" name="name" type="text" autocomplete="name" placeholder="Unaitwa nani?" minlength="2" maxlength="60" required>
-          </div>
-          <div class="form-field">
-            <div class="field-top"><label class="form-label" for="commentText">Maoni au swali</label><span id="charCount" class="char-count">0 / 600</span></div>
-            <textarea class="text-input" id="commentText" name="comment" rows="4" minlength="3" maxlength="600" placeholder="Andika maoni au swali lako hapa…" required aria-describedby="commentsNotice charCount"></textarea>
-          </div>
-          <div class="sr-only" aria-hidden="true"><label for="commentWebsite">Website</label><input id="commentWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-          <div class="form-bottom">
-            <button id="commentSubmit" class="primary-button" type="submit" disabled><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>Tuma maoni</button>
-          </div>
-        </form>
+      <div id="commentScroll" class="chat-scroll" tabindex="0" role="region" aria-label="Maoni ya wasikilizaji">
+        <div id="pinnedComment" class="pinned-comment" hidden></div>
         <div id="commentList" class="comment-list" aria-live="polite" aria-relevant="additions"></div>
+        <button id="loadOlderComments" class="text-button" type="button" hidden>Maoni ya awali</button>
+      </div>
+      <p id="commentsNotice" class="chat-notice" role="status" hidden></p>
+      <form id="commentForm" class="chat-composer">
+        <label class="sr-only" for="commenterName">Jina lako</label>
+        <input class="text-input" id="commenterName" name="name" type="text" autocomplete="name" placeholder="Jina lako" minlength="2" maxlength="60" required>
+        <div class="chat-input-row">
+          <label class="sr-only" for="commentText">Andika maoni</label>
+          <textarea class="text-input" id="commentText" name="comment" rows="1" minlength="3" maxlength="600" placeholder="Andika maoni…" required></textarea>
+          <button id="commentSubmit" class="primary-button" type="submit" aria-label="Tuma maoni" disabled><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button>
+        </div>
+        <div class="sr-only" aria-hidden="true"><label for="commentWebsite">Website</label><input id="commentWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+      </form>
     </dialog>
 
     <dialog id="ratiba" class="radio-dialog" aria-labelledby="scheduleTitle">
@@ -176,7 +170,6 @@
     </dialog>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toastMessage"></span></div>
   <dialog id="logoDialog" class="logo-dialog" aria-labelledby="logoDialogTitle">
     <div class="dialog-header"><h2 id="logoDialogTitle">Masjid Omar Bin Khatwaab</h2><button type="button" id="logoClose" class="icon-button" aria-label="Funga picha"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <img class="dialog-logo" data-brand-image src="/assets/logo.webp" alt="Picha halisi ya utambulisho wa Masjid Omar Bin Khatwaab" width="600" height="600">

@@ -70,7 +70,7 @@ export function createApp(options = {}) {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self' https:; connect-src 'self'; frame-src https://masjidomari.netlify.app/radio-player; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self' https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
     if (secureCookies) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
   }
 
@@ -140,6 +140,13 @@ export function createApp(options = {}) {
   function allSchedule() { return db.prepare('SELECT * FROM schedule ORDER BY start ASC,created_at ASC').all().map(scheduleRow); }
   function commentById(id) { const row = db.prepare('SELECT * FROM comments WHERE id=?').get(id); if (!row) throw notFound(); return row; }
 
+  function pinnedComment() {
+    return db.prepare("SELECT c.* FROM comments c JOIN settings s ON c.id=json_extract(s.value, '$') WHERE s.key='pinned_comment' AND c.status='approved'").get();
+  }
+  function clearCommentPin(id) {
+    db.prepare("DELETE FROM settings WHERE key='pinned_comment' AND json_extract(value, '$')=?").run(id);
+  }
+
   async function route(req, res) {
     headers(res);
     let url;
@@ -163,9 +170,19 @@ export function createApp(options = {}) {
       }
       if (method === 'GET' && pathname === '/api/comments') {
         const limit = validate.boundedInteger(url.searchParams.get('limit'), 30, 1, 100);
-        const comments = db.prepare("SELECT * FROM comments WHERE status='approved' ORDER BY created_at DESC,rowid DESC LIMIT ?").all(limit).map(row => commentRow(row, true));
+        const cursor = validate.commentCursor(url.searchParams.get('before'));
+        const pinned = pinnedComment();
+        const rows = db.prepare(`SELECT * FROM comments WHERE status='approved' AND id<>?
+          ${cursor ? 'AND (created_at,id)<(?,?)' : ''} ORDER BY created_at DESC,id DESC LIMIT ?`)
+          .all(pinned?.id || '', ...(cursor ? [cursor.date, cursor.id] : []), limit + 1);
+        const last = rows[limit - 1];
         const total = db.prepare("SELECT COUNT(*) AS count FROM comments WHERE status='approved'").get().count;
-        return json(res, 200, { comments, total });
+        return json(res, 200, {
+          pinned: commentRow(pinned, true),
+          comments: rows.slice(0, limit).map(row => commentRow(row, true)),
+          total,
+          next: rows.length > limit ? `${last.created_at}|${last.id}` : null
+        });
       }
       if (method === 'POST' && pathname === '/api/comments') {
         consumeRate(`comment:ip:${clientAddress(req)}`, limits.commentMax, limits.commentWindowMs);
@@ -290,7 +307,7 @@ export function createApp(options = {}) {
           const where = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '';
           const rows = db.prepare(`SELECT * FROM comments${where} ORDER BY created_at DESC,rowid DESC LIMIT ? OFFSET ?`).all(...values, limit, offset);
           const total = db.prepare(`SELECT COUNT(*) AS count FROM comments${where}`).get(...values).count;
-          return json(res, 200, { comments: rows.map(row => commentRow(row)), total, hasMore: offset + rows.length < total });
+          return json(res, 200, { comments: rows.map(row => commentRow(row)), pinnedId: pinnedComment()?.id || null, total, hasMore: offset + rows.length < total });
         }
         const commentMatch = /^\/api\/admin\/comments\/([a-f0-9-]{36})$/.exec(pathname);
         if (commentMatch && ['PATCH', 'DELETE'].includes(method)) {
@@ -298,11 +315,22 @@ export function createApp(options = {}) {
           commentById(id);
           if (method === 'PATCH') {
             const input = await readJson(req);
+            if ('pinned' in input) {
+              const pinned = validate.boolean(input.pinned, 'Bandika maoni');
+              transaction(db, () => {
+                if (pinned) {
+                  if (commentById(id).status !== 'approved') throw badRequest('Bandika maoni yanayoonekana hadharani pekee.');
+                  db.prepare("INSERT INTO settings (key,value,updated_at) VALUES ('pinned_comment',?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").run(JSON.stringify(id), new Date().toISOString());
+                } else clearCommentPin(id);
+                writeAudit(db, pinned ? 'comment.pinned' : 'comment.unpinned', 'Ujumbe uliobandikwa umesasishwa.', current.user.email);
+              });
+              return json(res, 200, { pinnedId: pinnedComment()?.id || null });
+            }
             if (!['pending', 'approved', 'rejected'].includes(input.status)) throw badRequest('Chagua hali halali ya maoni.');
-            transaction(db, () => { db.prepare('UPDATE comments SET status=?,updated_at=? WHERE id=?').run(input.status, new Date().toISOString(), id); writeAudit(db, `comment.${input.status}`, 'Hali ya maoni imesasishwa.', current.user.email); });
+            transaction(db, () => { if (input.status !== 'approved') clearCommentPin(id); db.prepare('UPDATE comments SET status=?,updated_at=? WHERE id=?').run(input.status, new Date().toISOString(), id); writeAudit(db, `comment.${input.status}`, 'Hali ya maoni imesasishwa.', current.user.email); });
             return json(res, 200, { comment: commentRow(commentById(id)) });
           }
-          transaction(db, () => { db.prepare('DELETE FROM comments WHERE id=?').run(id); writeAudit(db, 'comment.deleted', 'Maoni yameondolewa.', current.user.email); });
+          transaction(db, () => { clearCommentPin(id); db.prepare('DELETE FROM comments WHERE id=?').run(id); writeAudit(db, 'comment.deleted', 'Maoni yameondolewa.', current.user.email); });
           return json(res, 200, { ok: true });
         }
         if (method === 'GET' && pathname === '/api/admin/audit') return json(res, 200, { entries: auditRows(db, validate.boundedInteger(url.searchParams.get('limit'), 30, 1, 100)) });

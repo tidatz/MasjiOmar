@@ -87,7 +87,6 @@
     .play-button .play-icon { margin-left: 5px; fill: currentColor; stroke: none; }
     .spinner { animation: spin 1s linear infinite; }
     .player-caption { position: relative; margin-top: 0; text-align: center; }
-    .caster-player { position: relative; display: block; width: min(100%, 560px); height: 340px; margin: 24px auto 0; border: 1px solid var(--line); border-radius: 20px; background: #fff9ed; }
     .listening-options { position: relative; margin-top: 16px; text-align: center; }
     .listening-options p { margin: 0 0 8px; font-size: 13px; }
     .player-only .site-nav, .player-only #menuButton, .player-only #shareButton,
@@ -380,9 +379,6 @@
 .arabesque { color: #4274c1; }
 .player-stage { height: clamp(125px, 26vw, 215px); margin-inline: 0; }
 .waveform { width: 100%; inset-inline: 0; top: 0; height: 100%; }
-@media (prefers-reduced-motion: no-preference) {
-  body:has(#casterPlayer:not([hidden])) .wave-layer { animation-play-state: running; }
-}
 .player-orbit { width: clamp(82px, 14vw, 135px); height: clamp(82px, 14vw, 135px); background: #fff; box-shadow: 0 0 0 10px #3976e018, 0 10px 24px #244a8b24; }
 .player-orbit::before, .player-orbit::after { display: none; }
 .play-button, .primary-button { background: var(--radio-red); color: #fff; border-color: #ad1428; }
@@ -399,17 +395,41 @@ body[data-player-state='playing'] .play-button { background: var(--radio-red); c
 .ticker-window { flex: 1; overflow: hidden; min-width: 0; }
 .ticker-track { display: flex; width: max-content; animation: radio-ticker 24s linear infinite; }
 .ticker-track span { padding-inline-end: 52px; white-space: nowrap; }
-.ticker-window:hover .ticker-track, .is-paused .ticker-track { animation-play-state: paused; }
-#tickerToggle { flex: 0 0 auto; background: #fff; }
+.ticker-window:hover .ticker-track { animation-play-state: paused; }
 @keyframes radio-ticker { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
   .ticker-track { width: 100%; display: block; animation: none; }
   .ticker-track span { padding: 0; white-space: normal; overflow-wrap: anywhere; }
-  #announcementRepeat, #tickerToggle { display: none; }
+  #announcementRepeat { display: none; }
 }
 .radio-dialog { width: min(570px, calc(100% - 24px)); max-height: min(88dvh, 800px); margin: auto; padding: clamp(14px, 4vw, 24px); overflow: auto; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 14px 55px #11245145; }
 .radio-dialog::backdrop { background: #10284e80; }
 .radio-dialog .dialog-header { margin-bottom: 12px; }
 .radio-dialog .dialog-header h2 { font-size: 20px; }
-.radio-dialog .caster-player { width: 100%; margin-top: 0; }
 .radio-dialog .schedule-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.chat-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  inset: auto 0 0;
+  width: min(100%, 590px);
+  height: min(82dvh, 680px);
+  max-height: calc(100dvh - 12px);
+  margin: 0 auto;
+  padding: 14px 16px 0;
+  border-radius: 22px 22px 0 0;
+  overflow: hidden;
+}
+.chat-sheet .dialog-header { flex: 0 0 auto; margin: 0; padding: 0 0 8px; border-bottom: 1px solid var(--line); }
+.chat-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 2px; }
+.chat-scroll .comment-list { margin: 0; }
+.pinned-comment { position: sticky; top: -10px; z-index: 1; background: #edf3ff; padding: 8px 10px; margin-bottom: 8px; border-radius: 10px; }
+.pinned-comment .comment-item { padding: 0; border: 0; }
+.pin-label { color: var(--gold-dark); font-size: 12px; font-weight: 700; margin-bottom: 3px; }
+.chat-notice { margin: 0; padding: 4px 0; color: var(--muted); font-size: 13px; }
+.chat-composer { flex: 0 0 auto; display: grid; gap: 6px; padding: 8px 0 max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
+.chat-input-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.chat-composer .text-input { width: 100%; margin: 0; padding: 8px 11px; font-size: 16px; }
+.chat-composer textarea { resize: none; max-height: 90px; field-sizing: content; }
+.chat-composer .primary-button { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+.chat-scroll .text-button { margin: 10px auto; display: flex; }

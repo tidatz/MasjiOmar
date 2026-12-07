@@ -366,3 +366,32 @@ test('SQLite: admin searches comments by name and text with status and paginatio
   assert.equal(paginated.data.comments.length, 1);
   assert.equal((await app.request('/api/admin/comments?status=all&q=' + 'x'.repeat(101), { auth })).status, 400);
 });
+
+test('a single pinned comment is public and older pages do not duplicate it', async t => {
+  const app = await fixture(t);
+  const auth = await app.login();
+  for (const name of ['Amina', 'Hassan', 'Zainab']) {
+    const res = await app.request('/api/comments', { method: 'POST', body: { name, text: 'Ujumbe wa jaribio.' } });
+    assert.equal(res.status, 201);
+  }
+  const list = (await app.request('/api/admin/comments?status=all', { auth })).data.comments;
+  const [first, second, third] = list;
+  const patch = (id, body) => app.request('/api/admin/comments/' + id, { method: 'PATCH', body, auth });
+  assert.equal((await patch(first.id, { pinned: true })).data.pinnedId, first.id);
+  assert.equal((await patch(second.id, { pinned: true })).data.pinnedId, second.id);
+  const page = (await app.request('/api/comments?limit=1')).data;
+  assert.equal(page.pinned.id, second.id);
+  assert.equal(page.total, 3);
+  assert.ok(page.next);
+  const older = (await app.request('/api/comments?limit=1&before=' + encodeURIComponent(page.next))).data;
+  assert.deepEqual(new Set([page.comments[0].id, older.comments[0].id]), new Set([first.id, third.id]));
+  assert.equal(older.next, null);
+  assert.equal((await app.request('/api/comments?before=invalid')).status, 400);
+  assert.equal((await patch(first.id, { pinned: false })).data.pinnedId, second.id);
+  assert.equal((await patch(second.id, { status: 'rejected' })).status, 200);
+  assert.equal((await app.request('/api/comments')).data.pinned, null);
+  assert.equal((await patch(second.id, { pinned: true })).status, 400);
+  await patch(first.id, { pinned: true });
+  assert.equal((await app.request('/api/admin/comments/' + first.id, { method: 'DELETE', auth })).status, 200);
+  assert.equal((await app.request('/api/comments')).data.pinned, null);
+});

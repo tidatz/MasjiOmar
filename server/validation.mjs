@@ -103,3 +103,10 @@ export function boundedInteger(value, fallback, min, max) {
   if (!Number.isSafeInteger(number) || number < min || number > max) throw badRequest(`Namba iwe kati ya ${min} na ${max}.`);
   return number;
 }
+
+export function commentCursor(value) {
+  if (value === null) return null;
+  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)\|([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.exec(value);
+  if (!match) throw badRequest('Kiungo cha maoni ya awali si sahihi.');
+  return { date: match[1], id: match[2] };
+}

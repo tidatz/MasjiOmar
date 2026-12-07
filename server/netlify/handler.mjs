@@ -134,6 +134,12 @@ export function createNetlifyHandler(options = {}) {
     });
   }
   async function hasAdmin(db = database) { return Boolean(await first(db, 'SELECT id FROM admins LIMIT 1')); }
+  function pinnedComment(db) {
+    return first(db, "SELECT c.* FROM comments c JOIN settings s ON c.id=(s.value #>> '{}') WHERE s.key='pinned_comment' AND c.status='approved'");
+  }
+  function clearCommentPin(db, id) {
+    return db.query("DELETE FROM settings WHERE key='pinned_comment' AND (value #>> '{}')=$1", [id]);
+  }
   async function commentById(db, id, lock = false) {
     const row = await first(db, `SELECT * FROM comments WHERE id=$1${lock ? ' FOR UPDATE' : ''}`, [id]);
     if (!row) throw notFound();
@@ -204,11 +210,21 @@ export function createNetlifyHandler(options = {}) {
     }
     if (method === 'GET' && path === '/api/comments') {
       const limit = validate.boundedInteger(url.searchParams.get('limit'), 30, 1, 100);
+      const cursor = validate.commentCursor(url.searchParams.get('before'));
+      const pinned = await pinnedComment(database);
+      const params = [limit + 1, pinned?.id || '', ...(cursor ? [cursor.date, cursor.id] : [])];
       const [result, total] = await Promise.all([
-        database.query("SELECT * FROM comments WHERE status='approved' ORDER BY created_at DESC,seq DESC LIMIT $1", [limit]),
+        database.query(`SELECT * FROM comments WHERE status='approved' AND id<>$2
+          ${cursor ? 'AND (created_at,id)<($3,$4)' : ''} ORDER BY created_at DESC,id DESC LIMIT $1`, params),
         first(database, "SELECT COUNT(*) AS count FROM comments WHERE status='approved'")
       ]);
-      return respond(200, { comments: result.rows.map(row => commentRow(row, true)), total: Number(total.count) });
+      const last = result.rows[limit - 1];
+      return respond(200, {
+        pinned: pinned ? commentRow(pinned, true) : null,
+        comments: result.rows.slice(0, limit).map(row => commentRow(row, true)),
+        total: Number(total.count),
+        next: result.rows.length > limit ? `${last.created_at}|${last.id}` : null
+      });
     }
     if (method === 'POST' && path === '/api/comments') {
       await consumeRate(`comment:ip:${address(request, context)}`, limits.commentMax, limits.commentWindowMs);
@@ -336,25 +352,40 @@ export function createNetlifyHandler(options = {}) {
         if (status !== 'all') { values.push(status); whereParts.push(`status=$${values.length}`); }
         if (q) { values.push(q); whereParts.push(`POSITION(LOWER($${values.length}) IN LOWER(name || ' ' || text)) > 0`); }
         const where = whereParts.length ? ` WHERE ${whereParts.join(' AND ')}` : '';
-        const [result, count] = await Promise.all([
+        const [result, count, pinned] = await Promise.all([
           database.query(`SELECT * FROM comments${where} ORDER BY created_at DESC,seq DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`, [...values, limit, offset]),
-          first(database, `SELECT COUNT(*) AS count FROM comments${where}`, values)
+          first(database, `SELECT COUNT(*) AS count FROM comments${where}`, values),
+          pinnedComment(database)
         ]);
         const total = Number(count.count);
-        return respond(200, { comments: result.rows.map(row => commentRow(row)), total, hasMore: offset + result.rows.length < total });
+        return respond(200, { comments: result.rows.map(row => commentRow(row)), pinnedId: pinned?.id || null, total, hasMore: offset + result.rows.length < total });
       }
       const commentMatch = COMMENT_PATH.exec(path);
       if (commentMatch && ['PATCH', 'DELETE'].includes(method)) {
         const id = commentMatch[1];
         const input = method === 'PATCH' ? await readJson(request) : null;
+        if (input && 'pinned' in input) {
+          const pinned = validate.boolean(input.pinned, 'Bandika maoni');
+          await mutate(request, current, async tx => {
+            const comment = await commentById(tx, id, true);
+            if (pinned) {
+              if (comment.status !== 'approved') throw badRequest('Bandika maoni yanayoonekana hadharani pekee.');
+              await tx.query("INSERT INTO settings (key,value,updated_at) VALUES ('pinned_comment',$1::jsonb,$2) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at", [JSON.stringify(id), new Date().toISOString()]);
+            } else await clearCommentPin(tx, id);
+            await audit(tx, pinned ? 'comment.pinned' : 'comment.unpinned', 'Ujumbe uliobandikwa umesasishwa.', current.user.email);
+          });
+          return respond(200, { pinnedId: (await pinnedComment(database))?.id || null });
+        }
         if (input && !['pending', 'approved', 'rejected'].includes(input.status)) throw badRequest('Chagua hali halali ya maoni.');
         const result = await mutate(request, current, async tx => {
           await commentById(tx, id, true);
           if (input) {
+            if (input.status !== 'approved') await clearCommentPin(tx, id);
             const saved = await first(tx, 'UPDATE comments SET status=$1,updated_at=$2 WHERE id=$3 RETURNING *', [input.status, new Date().toISOString(), id]);
             await audit(tx, `comment.${input.status}`, 'Hali ya maoni imesasishwa.', current.user.email);
             return saved;
           }
+          await clearCommentPin(tx, id);
           await tx.query('DELETE FROM comments WHERE id=$1', [id]);
           await audit(tx, 'comment.deleted', 'Maoni yameondolewa.', current.user.email);
           return null;
