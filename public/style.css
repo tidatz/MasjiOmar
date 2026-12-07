@@ -465,6 +465,19 @@ body[data-player-state='playing'] .play-button { background: var(--radio-red); c
   border-radius: 12px;
   background: #fff;
 }
+/* Frost the widget artwork while leaving its playback controls interactive. */
+.embedded-player::after {
+  content: "";
+  position: absolute;
+  inset: 7px 7px 38%;
+  border-radius: 12px 12px 0 0;
+  background: linear-gradient(to bottom, #f3f7ff5c, #f3f7ff26);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  -webkit-mask-image: linear-gradient(#000 80%, transparent);
+  mask-image: linear-gradient(#000 80%, transparent);
+  pointer-events: none;
+}
 .uses-embedded-player .player-stage {
   position: absolute;
   inset: 46px 0 auto;
