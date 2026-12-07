@@ -12,6 +12,10 @@
     return element;
   };
   const audio = $('radioAudio');
+  const playerOnly = new URLSearchParams(location.search).get('player') === '1';
+  document.body.classList.toggle('player-only', playerOnly);
+  show('openPlayerTab', !playerOnly);
+  show('playerTabHelp', playerOnly);
   const casterPlayer = $('casterPlayer');
   const casterFrameOrigin = location.hostname === 'masjidomari.netlify.app' ? 'https://masjidomar.online' : 'https://masjidomari.netlify.app';
   const state = { station: null, source: '', player: 'unconfigured', expected: false, attempt: 0, playerVisible: true, clockOffset: 0, sending: false, stationBusy: false, commentsBusy: false, scheduleSequence: 0, commentSignature: '', error: '' };
@@ -234,7 +238,7 @@
       const program = state.station.program;
       put('programTitle', program.title); put('miniProgramTitle', program.title);
       put('programSubtitle', program.subtitle); put('programCategory', program.category);
-      document.title = `${state.station.name} — ${state.station.mosqueName}`;
+      document.title = playerOnly ? `Sikiliza redio · ${state.station.name}` : `${state.station.name} — ${state.station.mosqueName}`;
       for (const el of document.querySelectorAll('[data-station-name]')) if (el.textContent !== state.station.name) el.textContent = state.station.name;
       for (const el of document.querySelectorAll('[data-mosque-name]')) el.textContent = state.station.mosqueName;
       for (const el of document.querySelectorAll('[data-station-tagline]')) el.textContent = state.station.tagline;
@@ -245,13 +249,13 @@
       }
       show('refreshStation', false);
       setCommentAvailability(); updateClock();
-      if (firstLoad) loadSchedule();
+      if (firstLoad && !playerOnly) loadSchedule();
     } catch (error) {
       show('refreshStation', true);
       if (!state.station) { put('playerHint', 'Taarifa za redio hazijapatikana. Tafadhali pakia tena.'); setCommentAvailability(); }
     } finally { state.stationBusy = false; }
   }
-  on('refreshStation', 'click', () => { loadStation(); loadComments(); loadSchedule(); });
+  on('refreshStation', 'click', () => { loadStation(); if (!playerOnly) { loadComments(); loadSchedule(); } });
 
   async function loadSchedule() {
     const sequence = ++state.scheduleSequence;
@@ -375,8 +379,17 @@
     for (const id of ['sikiliza', 'maoni', 'ratiba']) observer.observe($(id));
   }
   renderPlayer('unconfigured'); renderVolume(); setCommentAvailability(); updateClock();
-  loadStation(); loadComments();
+  loadStation();
+  if (!playerOnly) loadComments();
   setInterval(() => { if (document.visibilityState === 'visible' || state.expected) loadStation(); }, 15000);
-  setInterval(() => { if (document.visibilityState === 'visible') { loadComments(); loadSchedule(); updateClock(); } }, 30000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { loadStation(); loadComments(); loadSchedule(); } });
+  setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    updateClock();
+    if (!playerOnly) { loadComments(); loadSchedule(); }
+  }, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    loadStation();
+    if (!playerOnly) { loadComments(); loadSchedule(); }
+  });
 })();
