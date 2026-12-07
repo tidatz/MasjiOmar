@@ -408,19 +408,12 @@ body[data-player-state='playing'] .play-button { background: var(--radio-red); c
 .radio-dialog .dialog-header h2 { font-size: 20px; }
 .radio-dialog .schedule-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
-.comment-actions {
-  display: flex;
-  justify-content: flex-end;
-  max-width: 900px;
-  margin: -18px auto 12px;
-}
-.comment-actions .icon-button { color: var(--gold-dark); background: #fff; }
 .chat-sheet {
   display: flex;
   flex-direction: column;
   width: min(100%, 660px);
   height: min(53dvh, 460px);
-  min-height: min(275px, 75dvh);
+  min-height: 290px;
   margin: 0 auto 24px;
   padding: 12px 14px 0;
   border: 1px solid var(--line);
@@ -428,18 +421,18 @@ body[data-player-state='playing'] .play-button { background: var(--radio-red); c
   background: #fff;
   overflow: hidden;
 }
-.chat-sheet .dialog-header { flex: 0 0 auto; margin: 0; padding: 0 0 8px; border-bottom: 1px solid var(--line); }
+.chat-sheet > h2 { flex: 0 0 auto; margin: 0; padding: 0 0 8px; border-bottom: 1px solid var(--line); font-size: 20px; }
 .chat-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 2px; }
 .chat-scroll .comment-list { margin: 0; }
-.pinned-comment { position: sticky; top: -10px; z-index: 1; background: #edf3ff; padding: 8px 10px; margin-bottom: 8px; border-radius: 10px; }
+.pinned-comment { position: sticky; top: 0; z-index: 1; max-height: 45%; overflow-y: auto; background: #edf3ff; padding: 8px 10px; margin-bottom: 8px; border-radius: 10px; }
 .pinned-comment .comment-item { padding: 0; border: 0; }
 .pin-label { color: var(--gold-dark); font-size: 12px; font-weight: 700; margin-bottom: 3px; }
 .chat-notice { margin: 0; padding: 4px 0; color: var(--muted); font-size: 13px; }
 .chat-composer { flex: 0 0 auto; display: grid; gap: 6px; padding: 8px 0 max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
 .chat-input-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
 .chat-composer .text-input { width: 100%; margin: 0; padding: 8px 11px; font-size: 16px; }
-.chat-composer textarea { resize: none; max-height: 90px; field-sizing: content; }
-.chat-composer .primary-button { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+.chat-composer textarea { border-radius: 22px; background: #f3f7ff; resize: none; max-height: 90px; field-sizing: content; }
+.chat-composer .primary-button { border-radius: 50%; min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
 .chat-scroll .text-button { margin: 10px auto; display: flex; }
 
 .hijri-date {

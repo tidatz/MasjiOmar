@@ -247,7 +247,7 @@
 
   function setCommentAvailability() {
     const open = Boolean(state.station?.commentsOpen);
-    $('commenterName').disabled = !open;
+    $('commenterName').disabled = !open || $('commentNamePrompt').hidden;
     $('commentText').disabled = !open;
     $('commentSubmit').disabled = !open || state.sending;
     put('commentsNotice', state.station ? 'Maoni yamefungwa kwa sasa.' : 'Inapakia…');
@@ -303,20 +303,6 @@
   }
   on('refreshStation', 'click', loadStation);
   on('openSchedule', 'click', () => { $('ratiba').showModal(); loadSchedule(); });
-  function toggleComments(open) {
-    show('maoni', open);
-    $('openComments').setAttribute('aria-expanded', String(open));
-    if (!open) { $('openComments').focus(); return; }
-    olderComments = [];
-    loadedOlder = false;
-    commentCursor = null;
-    state.commentSignature = '';
-    $('commentScroll').scrollTop = 0;
-    loadComments();
-  }
-  on('openComments', 'click', () => toggleComments($('maoni').hidden));
-  on('closeComments', 'click', () => toggleComments(false));
-
   async function loadSchedule() {
     const sequence = ++state.scheduleSequence;
     const selected = selectedDate();
@@ -441,26 +427,42 @@
   on('commentForm', 'submit', async event => {
     event.preventDefault();
     if (state.sending || !state.station?.commentsOpen) return;
-    const name = $('commenterName').value.trim();
-    const text = $('commentText').value.trim();
-    $('commenterName').setCustomValidity(name.length >= 2 && name.length <= 60 ? '' : 'Andika jina lenye herufi 2 hadi 60.');
-    $('commentText').setCustomValidity(text.length >= 3 && text.length <= 600 ? '' : 'Andika maoni yenye herufi 3 hadi 600.');
-    if (!event.currentTarget.reportValidity()) return;
-    state.sending = true; setCommentAvailability();
+    const message = $('commentText');
+    const text = message.value.trim();
+    message.setCustomValidity(text.length >= 3 && text.length <= 600 ? '' : 'Andika maoni yenye herufi 3 hadi 600.');
+    if (!message.reportValidity()) return;
+    const nameInput = $('commenterName');
+    if ($('commentNamePrompt').hidden) {
+      show('commentNamePrompt', true);
+      nameInput.disabled = false;
+      nameInput.focus();
+      return;
+    }
+    const name = nameInput.value.trim();
+    nameInput.setCustomValidity(name.length >= 2 && name.length <= 60 ? '' : 'Andika jina lenye herufi 2 hadi 60.');
+    if (!nameInput.reportValidity()) return;
+    state.sending = true;
+    message.readOnly = true;
+    nameInput.readOnly = true;
+    setCommentAvailability();
     $('commentSubmit').setAttribute('aria-busy', 'true');
     try {
       const data = await api('/api/comments', { method: 'POST', body: JSON.stringify({ name, text, website: $('commentWebsite').value }) });
       if (data.status !== 'approved') throw new Error('Hatujaweza kuthibitisha kupokelewa kwa maoni.');
-      $('commentText').value = '';
+      message.value = '';
+      nameInput.value = '';
+      if (document.activeElement === nameInput) message.focus();
+      show('commentNamePrompt', false);
       await loadComments();
       $('commentScroll').scrollTop = 0;
     } catch (error) {
-      state.sending = false;
-      setCommentAvailability();
       put('commentsNotice', error.message || 'Maoni hayajatumwa.');
       show('commentsNotice', true);
     } finally {
       state.sending = false;
+      message.readOnly = false;
+      nameInput.readOnly = false;
+      nameInput.disabled = !state.station?.commentsOpen || $('commentNamePrompt').hidden;
       $('commentSubmit').disabled = !state.station?.commentsOpen;
       $('commentSubmit').setAttribute('aria-busy', 'false');
     }
@@ -477,16 +479,17 @@
   renderPlayer('unconfigured'); renderVolume(); setCommentAvailability();
   updateHijriDate();
   loadStation();
+  loadComments();
   setInterval(() => {
     if (document.visibilityState === 'visible') updateHijriDate();
     if (document.visibilityState === 'visible' || state.expected) loadStation();
-    if (document.visibilityState === 'visible' && !$('maoni').hidden) loadComments();
+    if (document.visibilityState === 'visible') loadComments();
     if (document.visibilityState === 'visible' && $('ratiba').open) loadSchedule();
   }, 15000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     loadStation();
-    if (!$('maoni').hidden) loadComments();
+    loadComments();
     if ($('ratiba').open) loadSchedule();
   });
 })();
