@@ -87,7 +87,7 @@
     .play-button .play-icon { margin-left: 5px; fill: currentColor; stroke: none; }
     .spinner { animation: spin 1s linear infinite; }
     .player-caption { position: relative; margin-top: 0; text-align: center; }
-    .caster-player { position: relative; display: block; width: min(100%, 560px); height: 210px; margin: 24px auto 0; border: 1px solid var(--line); border-radius: 20px; background: #fff9ed; }
+    .caster-player { position: relative; display: block; width: min(100%, 560px); height: 340px; margin: 24px auto 0; border: 1px solid var(--line); border-radius: 20px; background: #fff9ed; }
     .player-caption h2 { font-size: 18px; line-height: 1.4; letter-spacing: -.25px; }
     .player-hint { max-width: 510px; min-height: 22px; margin: 6px auto 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
     .player-controls { display: flex; align-items: center; justify-content: center; gap: 13px; margin-top: 16px; }

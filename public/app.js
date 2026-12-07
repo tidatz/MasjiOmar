@@ -12,6 +12,8 @@
     return element;
   };
   const audio = $('radioAudio');
+  const casterPlayer = $('casterPlayer');
+  const casterFrameOrigin = location.hostname === 'masjidomari.netlify.app' ? 'https://masjidomar.online' : 'https://masjidomari.netlify.app';
   const state = { station: null, source: '', player: 'unconfigured', expected: false, attempt: 0, playerVisible: true, clockOffset: 0, sending: false, stationBusy: false, commentsBusy: false, scheduleSequence: 0, commentSignature: '', error: '' };
   let connectionTimer;
   let toastTimer;
@@ -45,23 +47,29 @@
     } catch { return ''; }
   }
   function configurePlayer(source) {
-    const widget = $('casterPlayer');
     const url = source ? new URL(source) : null;
     const useWidget = url?.origin === 'https://widgets.cloud.caster.fm' && url.pathname === '/player/';
     if (useWidget) {
-      const host = location.hostname === 'masjidomari.netlify.app' ? 'https://masjidomar.online' : 'https://masjidomari.netlify.app';
-      const embed = new URL('/radio-player', host);
+      const embed = new URL('/radio-player', casterFrameOrigin);
       for (const name of ['token', 'theme', 'color', 'channelId']) {
         if (url.searchParams.has(name)) embed.searchParams.set(name, url.searchParams.get(name));
       }
-      if (widget.src !== embed.href) widget.src = embed.href;
+      if (casterPlayer.src !== embed.href) {
+        casterPlayer.style.removeProperty('height');
+        casterPlayer.src = embed.href;
+      }
     }
-    if (!useWidget && widget.hasAttribute('src')) widget.removeAttribute('src');
+    if (!useWidget && casterPlayer.hasAttribute('src')) casterPlayer.removeAttribute('src');
     show('casterPlayer', useWidget);
     show('nativePlayerStage', !useWidget);
     show('nativePlayerCaption', !useWidget);
     return useWidget ? '' : source;
   }
+  window.addEventListener('message', ({ origin, source, data }) => {
+    if (casterPlayer.hidden || origin !== casterFrameOrigin || source !== casterPlayer.contentWindow) return;
+    if (data?.type !== 'masjiomar:caster-size' || !Number.isInteger(data.height) || data.height < 100 || data.height > 1200) return;
+    casterPlayer.style.height = `${data.height + 2}px`;
+  });
   function timezone() { return state.station?.timezone || 'Africa/Dar_es_Salaam'; }
   function now() { return new Date(Date.now() + state.clockOffset); }
   function stationParts() {
