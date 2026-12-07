@@ -12,13 +12,9 @@
     return element;
   };
   const audio = $('radioAudio');
-  const playerOnly = new URLSearchParams(location.search).get('player') === '1';
-  document.body.classList.toggle('player-only', playerOnly);
-  show('openPlayerTab', !playerOnly);
-  show('playerTabHelp', playerOnly);
   const casterPlayer = $('casterPlayer');
   const casterFrameOrigin = location.hostname === 'masjidomari.netlify.app' ? 'https://masjidomar.online' : 'https://masjidomari.netlify.app';
-  const state = { station: null, source: '', player: 'unconfigured', expected: false, attempt: 0, playerVisible: true, clockOffset: 0, sending: false, stationBusy: false, commentsBusy: false, scheduleSequence: 0, commentSignature: '', error: '' };
+  const state = { station: null, source: '', player: 'unconfigured', expected: false, attempt: 0, clockOffset: 0, sending: false, stationBusy: false, commentSequence: 0, scheduleSequence: 0, commentSignature: '', error: '' };
   let connectionTimer;
   let toastTimer;
 
@@ -65,7 +61,7 @@
     }
     if (!useWidget && casterPlayer.hasAttribute('src')) casterPlayer.removeAttribute('src');
     show('casterPlayer', useWidget);
-    show('nativePlayerStage', !useWidget);
+    if (!useWidget) $('streamDialog').close();
     show('nativePlayerCaption', !useWidget);
     return useWidget ? '' : source;
   }
@@ -85,42 +81,28 @@
     const offset = Number($('scheduleDaySelect').value) === 1 ? 1 : 0;
     return new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day) + offset, 12));
   }
-  function updateClock() {
-    put('stationClock', new Intl.DateTimeFormat('sw-TZ', { timeZone: timezone(), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now()));
-    put('copyrightYear', now().getFullYear());
-  }
-
   const playerCopy = {
-    unconfigured: { status: 'Karibu MasjiOmar', hint: 'Matangazo hayapo kwa sasa. Tafadhali angalia ratiba.', badge: 'REDIO YA MTANDAONI', action: 'Sikiliza redio' },
-    idle: { status: 'Sikiliza moja kwa moja', hint: 'Bonyeza Play kuanza kusikiliza.', badge: 'REDIO YA MTANDAONI', action: 'Anza kusikiliza' },
-    loading: { status: 'Inaunganisha…', hint: 'Tunasubiri sauti ya matangazo.', badge: 'INAUNGANISHA', action: 'Ghairi kuunganisha' },
-    playing: { status: 'Unasikiliza sasa', hint: 'Endelea kusikiliza na kushiriki maoni yako.', badge: 'MOJA KWA MOJA', action: 'Sitisha kusikiliza' },
-    paused: { status: 'Umesitisha kusikiliza', hint: 'Bonyeza Play kurudi kwenye matangazo ya sasa.', badge: 'IMESITISHWA', action: 'Endelea kusikiliza' },
-    error: { status: 'Sauti haipatikani kwa sasa', hint: 'Angalia intaneti na ujaribu tena.', badge: 'JARIBU TENA', action: 'Jaribu kusikiliza tena' }
+    unconfigured: { status: 'Hakuna matangazo kwa sasa.', action: 'Sikiliza redio' },
+    idle: { status: '', action: 'Anza kusikiliza' },
+    loading: { status: 'Inaunganisha…', action: 'Ghairi kuunganisha' },
+    playing: { status: '', action: 'Sitisha kusikiliza' },
+    paused: { status: '', action: 'Endelea kusikiliza' },
+    error: { status: 'Sauti haipatikani kwa sasa.', action: 'Jaribu kusikiliza tena' }
   };
-  function updateMiniPlayer() {
-    show('stickyPlayer', !state.playerVisible && ['playing', 'loading', 'paused'].includes(state.player));
-  }
   function renderPlayer(value) {
     state.player = value;
     const copy = playerCopy[value];
     document.body.dataset.playerState = value;
-    put('playerStatus', value === 'unconfigured' ? `Karibu ${state.station?.name || 'MasjiOmar'}` : copy.status);
-    put('playerHint', value === 'error' && state.error ? state.error : copy.hint);
-    put('liveBadge', copy.badge);
-    put('miniPlayerState', copy.status);
+    put('playerHint', value === 'error' && state.error ? state.error : copy.status);
+    show('playerHint', Boolean(copy.status));
     show('playerIconPlay', !['playing', 'loading'].includes(value));
     show('playerIconPause', value === 'playing');
     show('playerIconSpinner', value === 'loading');
-    show('miniPlayIcon', value !== 'playing');
-    show('miniPauseIcon', value === 'playing');
     show('retryButton', value === 'error');
-    for (const id of ['playButton', 'miniPlayButton']) {
-      $(id).setAttribute('aria-label', copy.action);
-      $(id).setAttribute('aria-pressed', String(['playing', 'loading'].includes(value)));
-      $(id).setAttribute('aria-busy', String(value === 'loading'));
-    }
-    updateMiniPlayer();
+    const playButton = $('playButton');
+    playButton.setAttribute('aria-label', copy.action);
+    playButton.setAttribute('aria-pressed', String(['playing', 'loading'].includes(value)));
+    playButton.setAttribute('aria-busy', String(value === 'loading'));
     if ('mediaSession' in navigator) {
       try { navigator.mediaSession.playbackState = value === 'playing' ? 'playing' : value === 'paused' ? 'paused' : 'none'; } catch {}
     }
@@ -164,8 +146,10 @@
     disconnect();
   }
   function toggle() { if (['playing', 'loading'].includes(state.player)) pause(); else play(); }
-  on('playButton', 'click', toggle);
-  on('miniPlayButton', 'click', toggle);
+  on('playButton', 'click', () => {
+    if (!casterPlayer.hidden) { $('streamDialog').showModal(); return; }
+    toggle();
+  });
   on('retryButton', 'click', play);
   audio.addEventListener('playing', () => {
     if (!state.expected) { audio.pause(); return; }
@@ -182,9 +166,6 @@
   });
   window.addEventListener('offline', () => { if (state.expected) fail('Intaneti imekatika. Unganisha tena kisha ujaribu Play.'); });
   window.addEventListener('pagehide', () => { if (state.expected) pause(); clearTimeout(connectionTimer); });
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(entries => { state.playerVisible = entries[0].isIntersecting; updateMiniPlayer(); }, { threshold: .15 }).observe($('playButton'));
-  }
   if ('mediaSession' in navigator) {
     try {
       navigator.mediaSession.setActionHandler('play', play);
@@ -217,7 +198,8 @@
     $('commenterName').disabled = !open;
     $('commentText').disabled = !open;
     $('commentSubmit').disabled = !open || state.sending;
-    put('commentsNotice', !state.station ? 'Tunasubiri muunganisho wa huduma ya maoni.' : open ? 'Maoni yako yataonekana baada ya kuidhinishwa na msimamizi.' : 'Sehemu ya maoni imefungwa kwa sasa.');
+    put('commentsNotice', state.station ? 'Maoni yamefungwa kwa sasa.' : 'Inapakia…');
+    show('commentsNotice', !open);
   }
   async function loadStation() {
     if (state.stationBusy) return;
@@ -236,26 +218,45 @@
         if (wasPlaying && nextSource) play(); else renderPlayer(nextSource ? 'idle' : 'unconfigured');
       } else if (firstLoad) renderPlayer(nextSource ? 'idle' : 'unconfigured');
       const program = state.station.program;
-      put('programTitle', program.title); put('miniProgramTitle', program.title);
-      put('programSubtitle', program.subtitle); put('programCategory', program.category);
-      document.title = playerOnly ? `Sikiliza redio · ${state.station.name}` : `${state.station.name} — ${state.station.mosqueName}`;
+      put('programTitle', program.title);
+      put('programSubtitle', program.subtitle);
+      show('topicLine', program.showTopic !== false);
+      show('speakerLine', Boolean(program.subtitle));
+      const speaker = program.speakerIcon === 'person' ? 'person' : 'mic';
+      $('speakerIcon').setAttribute('href', '#i-' + speaker);
+      $('speakerIcon').closest('svg').toggleAttribute('hidden', program.speakerIcon === 'none');
+      const topic = ['book', 'lesson'].includes(program.topicIcon) ? program.topicIcon : 'topic';
+      $('topicIcon').setAttribute('href', '#i-' + topic);
+      $('topicIcon').closest('svg').toggleAttribute('hidden', program.topicIcon === 'none');
+      document.title = `${state.station.name} — ${state.station.mosqueName}`;
       for (const el of document.querySelectorAll('[data-station-name]')) if (el.textContent !== state.station.name) el.textContent = state.station.name;
       for (const el of document.querySelectorAll('[data-mosque-name]')) el.textContent = state.station.mosqueName;
-      for (const el of document.querySelectorAll('[data-station-tagline]')) el.textContent = state.station.tagline;
-      put('stationAnnouncement', state.station.announcement);
-      show('stationAnnouncement', Boolean(state.station.announcement));
+      if ($('stationAnnouncement').textContent !== state.station.announcement) {
+        put('stationAnnouncement', state.station.announcement);
+        put('announcementRepeat', state.station.announcement);
+      }
+      show('announcementTicker', Boolean(state.station.announcement));
       if ('mediaSession' in navigator && 'MediaMetadata' in window) {
         try { navigator.mediaSession.metadata = new MediaMetadata({ title: program.title, artist: program.subtitle, album: state.station.name, artwork: [{ src: new URL('/assets/logo.webp', location.href).href, type: 'image/webp', sizes: '1536x1536' }] }); } catch {}
       }
       show('refreshStation', false);
-      setCommentAvailability(); updateClock();
-      if (firstLoad && !playerOnly) loadSchedule();
+      setCommentAvailability();
     } catch (error) {
       show('refreshStation', true);
-      if (!state.station) { put('playerHint', 'Taarifa za redio hazijapatikana. Tafadhali pakia tena.'); setCommentAvailability(); }
+      if (!state.station) { put('playerHint', 'Taarifa za redio hazijapatikana.'); show('playerHint', true); setCommentAvailability(); }
     } finally { state.stationBusy = false; }
   }
-  on('refreshStation', 'click', () => { loadStation(); if (!playerOnly) { loadComments(); loadSchedule(); } });
+  on('refreshStation', 'click', loadStation);
+  on('openSchedule', 'click', () => { $('ratiba').showModal(); loadSchedule(); });
+  on('openComments', 'click', () => { $('maoni').showModal(); loadComments(); });
+  on('tickerToggle', 'click', event => {
+    const button = event.currentTarget;
+    const paused = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(paused));
+    button.setAttribute('aria-label', paused ? 'Endeleza kusogea kwa taarifa' : 'Sitisha kusogea kwa taarifa');
+    button.querySelector('use').setAttribute('href', paused ? '#i-play' : '#i-pause');
+    $('announcementTicker').classList.toggle('is-paused', paused);
+  });
 
   async function loadSchedule() {
     const sequence = ++state.scheduleSequence;
@@ -267,7 +268,7 @@
       if (sequence !== state.scheduleSequence) return;
       const list = $('scheduleList');
       list.replaceChildren();
-      if (!Array.isArray(data.entries) || !data.entries.length) { list.append(make('li', 'empty-state', 'Ratiba ya siku hii itawekwa hivi karibuni.')); return; }
+      if (!Array.isArray(data.entries) || !data.entries.length) { list.append(make('li', 'empty-state', 'Hakuna vipindi.')); return; }
       const parts = stationParts();
       const clock = `${parts.hour}:${parts.minute}`;
       const isToday = Number($('scheduleDaySelect').value) === 0;
@@ -292,18 +293,16 @@
   on('scheduleDaySelect', 'change', loadSchedule);
 
   async function loadComments() {
-    if (state.commentsBusy) return;
-    state.commentsBusy = true;
+    const sequence = ++state.commentSequence;
     try {
       const data = await api('/api/comments?limit=30');
       if (!Array.isArray(data.comments)) throw new Error('Invalid comments');
+      if (sequence !== state.commentSequence) return;
       const signature = JSON.stringify(data);
       if (signature === state.commentSignature) return;
       state.commentSignature = signature;
-      put('commentCount', data.total ?? data.comments.length);
       const list = $('commentList');
       list.replaceChildren();
-      if (!data.comments.length) list.append(make('p', 'empty-state', 'Karibu uwe wa kwanza kushiriki maoni yako.'));
       for (const comment of data.comments) {
         const row = make('article', 'comment-item');
         const avatar = make('div', 'comment-avatar', comment.name.split(/\s+/).slice(0, 2).map(word => Array.from(word)[0] || '').join('').toLocaleUpperCase());
@@ -317,8 +316,8 @@
         row.append(avatar, body); list.append(row);
       }
     } catch {
-      if (!state.commentSignature) $('commentList').replaceChildren(make('p', 'empty-state', 'Hatukuweza kupakia maoni. Tutajaribu tena.'));
-    } finally { state.commentsBusy = false; }
+      if (sequence === state.commentSequence && !state.commentSignature) $('commentList').replaceChildren(make('p', 'empty-state', 'Hatukuweza kupakia maoni. Tutajaribu tena.'));
+    }
   }
   on('commentText', 'input', event => { put('charCount', `${event.target.value.length} / 600`); event.target.setCustomValidity(''); });
   on('commenterName', 'input', event => event.target.setCustomValidity(''));
@@ -334,25 +333,14 @@
     $('commentSubmit').setAttribute('aria-busy', 'true');
     try {
       const data = await api('/api/comments', { method: 'POST', body: JSON.stringify({ name, text, website: $('commentWebsite').value }) });
-      if (data.status !== 'pending') throw new Error('Hatujaweza kuthibitisha kupokelewa kwa maoni.');
+      if (data.status !== 'approved') throw new Error('Hatujaweza kuthibitisha kupokelewa kwa maoni.');
       $('commentText').value = ''; put('charCount', '0 / 600');
-      notify('Maoni yamepokelewa. Yataonekana baada ya kuidhinishwa.');
+      await loadComments();
+      notify('Maoni yametumwa.');
     } catch (error) { notify(error.message || 'Maoni hayajatumwa. Ujumbe wako umebaki kwenye kisanduku.'); }
     finally { state.sending = false; setCommentAvailability(); $('commentSubmit').setAttribute('aria-busy', 'false'); }
   });
 
-  function menu(open) {
-    const active = typeof open === 'boolean' ? open : $('menuButton').getAttribute('aria-expanded') !== 'true';
-    $('siteNav').classList.toggle('is-open', active);
-    $('menuButton').setAttribute('aria-expanded', String(active));
-    $('menuButton').setAttribute('aria-label', active ? 'Funga menyu' : 'Fungua menyu');
-    if (active) $('siteNav').querySelector('a').focus();
-  }
-  on('menuButton', 'click', () => menu());
-  on('siteNav', 'click', event => { if (event.target.closest('a')) menu(false); });
-  document.addEventListener('click', event => { if (!$('siteNav').contains(event.target) && !$('menuButton').contains(event.target)) menu(false); });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && $('menuButton').getAttribute('aria-expanded') === 'true') { menu(false); $('menuButton').focus(); } });
-  matchMedia('(min-width: 761px)').addEventListener('change', event => { if (event.matches) menu(false); });
   on('logoOpen', 'click', () => $('logoDialog').showModal());
   on('logoClose', 'click', () => $('logoDialog').close());
   $('logoDialog').addEventListener('close', () => $('logoOpen').focus());
@@ -361,35 +349,17 @@
     const box = $('logoDialog').getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) $('logoDialog').close();
   });
-  on('shareButton', 'click', async () => {
-    if (!['https:', 'http:'].includes(location.protocol) || ['localhost', '127.0.0.1'].includes(location.hostname)) { notify('Kiungo kitapatikana baada ya redio kuchapishwa.'); return; }
-    const url = new URL('/', location.href).href;
-    try {
-      if (navigator.share) { await navigator.share({ title: state.station?.name || 'MasjiOmar', text: 'Karibu usikilize redio ya MasjiOmar.', url }); return; }
-      await navigator.clipboard.writeText(url);
-      notify('Kiungo cha redio kimenakiliwa.');
-    } catch (error) { if (error.name !== 'AbortError') notify('Nakili kiungo kutoka kwenye anwani ya kivinjari.'); }
-  });
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) if (entry.isIntersecting) {
-        for (const link of document.querySelectorAll('#siteNav a')) link.classList.toggle('is-active', link.hash === `#${entry.target.id}`);
-      }
-    }, { rootMargin: '-20% 0px -50% 0px' });
-    for (const id of ['sikiliza', 'maoni', 'ratiba']) observer.observe($(id));
-  }
-  renderPlayer('unconfigured'); renderVolume(); setCommentAvailability(); updateClock();
+  renderPlayer('unconfigured'); renderVolume(); setCommentAvailability();
   loadStation();
-  if (!playerOnly) loadComments();
-  setInterval(() => { if (document.visibilityState === 'visible' || state.expected) loadStation(); }, 15000);
   setInterval(() => {
-    if (document.visibilityState !== 'visible') return;
-    updateClock();
-    if (!playerOnly) { loadComments(); loadSchedule(); }
-  }, 30000);
+    if (document.visibilityState === 'visible' || state.expected) loadStation();
+    if (document.visibilityState === 'visible' && $('maoni').open) loadComments();
+    if (document.visibilityState === 'visible' && $('ratiba').open) loadSchedule();
+  }, 15000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     loadStation();
-    if (!playerOnly) { loadComments(); loadSchedule(); }
+    if ($('maoni').open) loadComments();
+    if ($('ratiba').open) loadSchedule();
   });
 })();

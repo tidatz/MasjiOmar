@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f3ecdf">
+  <meta name="theme-color" content="#f3f7ff">
   <meta name="color-scheme" content="light">
   <meta name="description" content="MasjiOmar — redio ya mtandaoni ya Masjid Omar Bin Khatwaab. Sikiliza darsa, khutba na mawaidha; fuatilia ratiba na shiriki maoni yako.">
   <meta property="og:title" content="MasjiOmar — Masjid Omar Bin Khatwaab">
@@ -25,6 +25,11 @@
       <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM16 9l5 6m0-6-5 6"/></symbol>
       <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 11.4c0 4.9-3.8 8.1-8.5 8.1a10 10 0 0 1-3.8-.7L3 21l1.4-5A8.1 8.1 0 0 1 3.5 12c0-4.7 3.6-8.5 8.5-8.5s8.5 3.2 8.5 7.9Z"/><path d="M8 10h8M8 14h5"/></symbol>
       <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18M7 15h2m4 0h2m-8 3h2"/></symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6"/></symbol>
+      <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6a8 8 0 0 0-9-2v14a8 8 0 0 1 9 2 8 8 0 0 1 9-2V4a8 8 0 0 0-9 2Zm0 0v14"/></symbol>
+      <symbol id="i-lesson" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></symbol>
+      <symbol id="i-topic" viewBox="0 0 24 24"><path d="M3 4h8l10 10-7 7L4 11V4Z"/><circle cx="8" cy="8" r="1"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
       <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M6 10H4v11h16V10h-2"/></symbol>
       <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
@@ -54,16 +59,10 @@
           <span class="brand-caption" data-mosque-name>Masjid Omar Bin Khatwaab</span>
         </a>
       </div>
-      <nav class="site-nav" id="siteNav" aria-label="Urambazaji mkuu">
-        <a class="nav-link is-active" href="#sikiliza">Sikiliza</a>
-        <a class="nav-link" href="#maoni">Maoni</a>
-        <a class="nav-link" href="#ratiba">Ratiba</a>
+      <nav class="header-actions radio-actions" aria-label="Huduma za redio">
+        <button type="button" class="icon-button" id="openSchedule" aria-label="Ratiba" title="Ratiba" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></button>
+        <button type="button" class="icon-button" id="openComments" aria-label="Maoni" title="Maoni" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></button>
       </nav>
-      <div class="header-actions">
-        <div class="header-time"><strong id="stationClock">--:--</strong> <span>EAT</span></div>
-        <button type="button" class="icon-button" id="shareButton" aria-label="Shiriki MasjiOmar" title="Shiriki MasjiOmar"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg></button>
-        <button type="button" class="icon-button menu-button" id="menuButton" aria-label="Fungua menyu" aria-controls="siteNav" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
-      </div>
     </div>
   </header>
 
@@ -73,12 +72,10 @@
       <svg class="arabesque arabesque-right" aria-hidden="true"><rect width="100%" height="100%" fill="url(#arabesque-tile)"/></svg>
       <div class="hero-heading">
         <p class="arabic mosque-arabic" lang="ar" dir="rtl">مسجد عمر بن الخطاب</p>
-        <span id="liveBadge" class="status-badge">Redio ya mtandaoni</span>
       </div>
-      <p id="stationAnnouncement" class="station-announcement" role="status" hidden></p>
       <div class="player-stage" id="nativePlayerStage">
         <svg id="waveform" class="waveform" viewBox="0 0 1200 240" preserveAspectRatio="none" aria-hidden="true">
-          <defs><linearGradient id="wave-fade"><stop stop-color="#9b773b" stop-opacity="0"/><stop offset=".13" stop-color="#b08a45" stop-opacity=".8"/><stop offset=".48" stop-color="#c0a36b"/><stop offset=".87" stop-color="#9c7533" stop-opacity=".85"/><stop offset="1" stop-color="#b08a45" stop-opacity="0"/></linearGradient></defs>
+          <defs><linearGradient id="wave-fade"><stop stop-color="#215cd0" stop-opacity="0"/><stop offset=".13" stop-color="#407ce4" stop-opacity=".8"/><stop offset=".48" stop-color="#5a98ff"/><stop offset=".87" stop-color="#245fc4" stop-opacity=".85"/><stop offset="1" stop-color="#407ce4" stop-opacity="0"/></linearGradient></defs>
           <g class="wave-layer">
             <path d="M0,120.0 L12,122.4 L24,124.8 L36,127.3 L48,129.6 L60,131.8 L72,133.7 L84,135.4 L96,136.6 L108,137.5 L120,137.9 L132,137.8 L144,137.1 L156,136.0 L168,134.4 L180,132.3 L192,129.8 L204,126.9 L216,123.7 L228,120.4 L240,116.8 L252,113.3 L264,109.8 L276,106.4 L288,103.2 L300,100.4 L312,97.9 L324,95.9 L336,94.4 L348,93.5 L360,93.1 L372,93.3 L384,94.0 L396,95.4 L408,97.2 L420,99.6 L432,102.4 L444,105.6 L456,109.0 L468,112.7 L480,116.6 L492,120.5 L504,124.3 L516,128.0 L528,131.5 L540,134.8 L552,137.6 L564,140.0 L576,142.0 L588,143.4 L600,144.2 L612,144.5 L624,144.2 L636,143.3 L648,141.8 L660,139.8 L672,137.4 L684,134.5 L696,131.3 L708,127.8 L720,124.2 L732,120.5 L744,116.8 L756,113.2 L768,109.9 L780,106.8 L792,104.1 L804,101.9 L816,100.2 L828,99.1 L840,98.5 L852,98.6 L864,99.3 L876,100.6 L888,102.4 L900,104.8 L912,107.5 L924,110.7 L936,114.1 L948,117.7 L960,121.3 L972,124.9 L984,128.4 L996,131.7 L1008,134.7 L1020,137.3 L1032,139.4 L1044,141.0 L1056,142.2 L1068,142.7 L1080,142.7 L1092,142.2 L1104,141.2 L1116,139.7 L1128,137.8 L1140,135.6 L1152,133.1 L1164,130.4 L1176,127.5 L1188,124.7 L1200,121.8" fill="none" stroke="url(#wave-fade)" stroke-width="0.8" opacity="0.28"/>
             <path d="M0,121.3 L12,124.2 L24,127.1 L36,130.0 L48,132.8 L60,135.3 L72,137.6 L84,139.4 L96,140.8 L108,141.7 L120,142.0 L132,141.7 L144,140.8 L156,139.4 L168,137.3 L180,134.8 L192,131.7 L204,128.3 L216,124.5 L228,120.6 L240,116.5 L252,112.4 L264,108.3 L276,104.5 L288,101.0 L300,97.8 L312,95.2 L324,93.0 L336,91.5 L348,90.6 L360,90.4 L372,90.9 L384,92.0 L396,93.7 L408,96.1 L420,99.0 L432,102.4 L444,106.1 L456,110.2 L468,114.5 L480,118.9 L492,123.3 L504,127.7 L516,131.8 L528,135.6 L540,139.1 L552,142.1 L564,144.6 L576,146.5 L588,147.7 L600,148.3 L612,148.2 L624,147.4 L636,146.0 L648,143.9 L660,141.2 L672,138.1 L684,134.4 L696,130.5 L708,126.2 L720,121.8 L732,117.4 L744,113.1 L756,108.9 L768,105.0 L780,101.6 L792,98.6 L804,96.2 L816,94.4 L828,93.3 L840,93.0 L852,93.3 L864,94.4 L876,96.2 L888,98.6 L900,101.5 L912,105.0 L924,108.8 L936,112.9 L948,117.2 L960,121.5 L972,125.8 L984,129.8 L996,133.6 L1008,137.0 L1020,139.9 L1032,142.3 L1044,144.0 L1056,145.2 L1068,145.7 L1080,145.6 L1092,144.8 L1104,143.5 L1116,141.7 L1128,139.4 L1140,136.7 L1152,133.8 L1164,130.7 L1176,127.4 L1188,124.2 L1200,121.0" fill="none" stroke="url(#wave-fade)" stroke-width="0.8" opacity="0.33"/>
@@ -119,7 +116,6 @@
         </div>
       </div>
       <div class="player-caption" id="nativePlayerCaption">
-        <h2 id="playerStatus">Sikiliza moja kwa moja</h2>
         <p id="playerHint" class="player-hint" role="status" aria-live="polite">Karibu katika redio ya Masjid Omar Bin Khatwaab.</p>
         <div class="player-controls">
           <button type="button" id="muteButton" class="volume-button" aria-label="Zima sauti" aria-pressed="false">
@@ -128,37 +124,30 @@
           </button>
           <label class="sr-only" for="volumeSlider">Kiwango cha sauti</label>
           <input id="volumeSlider" class="volume-slider" type="range" min="0" max="1" step="0.01" value="0.75" aria-label="Kiwango cha sauti">
-          <span class="volume-label" aria-hidden="true">SAUTI</span>
+
         </div>
         <button id="refreshStation" class="text-button" type="button" hidden>Pakia taarifa tena</button>
         <button id="retryButton" class="text-button" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Jaribu tena</button>
       </div>
-      <iframe id="casterPlayer" class="caster-player" title="Sikiliza redio ya MasjiOmar kupitia Caster.fm" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="strict-origin" hidden></iframe>
       <audio id="radioAudio" preload="none" playsinline></audio>
-      <div class="listening-options">
-        <a id="openPlayerTab" class="text-button" href="/?player=1" target="_blank" rel="noopener">Fungua player kwenye tab tofauti</a>
-        <div id="playerTabHelp" hidden>
-          <p>Bonyeza Play, kisha acha tab hii wazi unapotumia tovuti nyingine.</p>
-          <a class="text-button" href="/" target="_blank" rel="noopener">Fungua tovuti ya MasjiOmar kwenye tab mpya</a>
-        </div>
+      <div class="program-overview radio-program" aria-label="Taarifa za kipindi">
+        <p id="speakerLine" class="program-detail" hidden><svg class="icon" aria-hidden="true"><use id="speakerIcon" href="#i-mic"/></svg><span id="programSubtitle"></span></p>
+        <h1 id="topicLine" class="program-detail"><svg class="icon" aria-hidden="true"><use id="topicIcon" href="#i-topic"/></svg><span id="programTitle">MasjiOmar</span></h1>
+      </div>
+      <div id="announcementTicker" class="announcement-ticker" aria-label="Taarifa" hidden>
+        <div class="ticker-window"><div class="ticker-track"><span id="stationAnnouncement" dir="auto"></span><span id="announcementRepeat" dir="auto" aria-hidden="true"></span></div></div>
+        <button id="tickerToggle" class="icon-button" type="button" aria-label="Sitisha kusogea kwa taarifa" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
       </div>
     </section>
 
-    <section class="program-overview" aria-labelledby="programTitle">
-      <p class="eyebrow" id="programCategory">Darsa na mawaidha</p>
-      <h1 id="programTitle">Karibu MasjiOmar</h1>
-      <p id="programSubtitle" class="program-subtitle">Masjid Omar Bin Khatwaab</p>
-      <svg class="small-ornament" viewBox="0 0 30 14" fill="none" aria-hidden="true"><path d="m15 1 6 6-6 6-6-6Z" stroke="currentColor"/><path d="m15 4 3 3-3 3-3-3Z" fill="currentColor"/><path d="M0 7h7m16 0h7" stroke="currentColor"/></svg>
-    </section>
+    <dialog id="streamDialog" class="radio-dialog" aria-labelledby="streamTitle">
+      <div class="dialog-header"><h2 id="streamTitle">Sikiliza</h2><form method="dialog"><button class="icon-button" aria-label="Funga player"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form></div>
+      <iframe id="casterPlayer" class="caster-player" title="Player ya matangazo" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="strict-origin" hidden></iframe>
+    </dialog>
 
-    <div class="content-grid">
-      <section id="maoni" class="surface-card comments-card" aria-labelledby="commentsTitle">
-        <div class="card-heading">
-          <span class="section-icon"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></span>
-          <div><h2 id="commentsTitle" class="card-title">Maoni ya wasikilizaji</h2><p class="card-subtitle">Tushirikiane katika kujifunza.</p></div>
-          <span id="commentCount" class="count-pill" aria-label="Idadi ya maoni">0</span>
-        </div>
-        <p id="commentsNotice" class="comments-notice">Maoni yako yataonekana baada ya kuidhinishwa na msimamizi.</p>
+    <dialog id="maoni" class="radio-dialog" aria-labelledby="commentsTitle">
+      <div class="dialog-header"><h2 id="commentsTitle">Maoni</h2><form method="dialog"><button class="icon-button" aria-label="Funga maoni"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form></div>
+      <p id="commentsNotice" class="comments-notice" role="status" hidden></p>
         <form id="commentForm">
           <div class="form-field">
             <label class="form-label" for="commenterName">Jina lako</label>
@@ -170,47 +159,23 @@
           </div>
           <div class="sr-only" aria-hidden="true"><label for="commentWebsite">Website</label><input id="commentWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div>
           <div class="form-bottom">
-            <p class="form-note">Tushirikiane kwa heshima na adabu.</p>
             <button id="commentSubmit" class="primary-button" type="submit" disabled><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>Tuma maoni</button>
           </div>
         </form>
         <div id="commentList" class="comment-list" aria-live="polite" aria-relevant="additions"></div>
-      </section>
+    </dialog>
 
-      <aside id="ratiba" aria-labelledby="scheduleTitle">
-        <section class="surface-card schedule-card">
-          <div class="schedule-top">
-            <div class="card-heading"><span class="section-icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></span><h2 id="scheduleTitle" class="card-title">Ratiba ya masomo</h2></div>
-            <label class="sr-only" for="scheduleDaySelect">Chagua siku ya ratiba</label>
-            <select id="scheduleDaySelect" class="day-select"><option value="0">Leo</option><option value="1">Kesho</option></select>
-          </div>
-          <div class="schedule-caption"><span id="scheduleDate">Ratiba ya leo</span><span id="scheduleMode" class="schedule-mode">Ratiba rasmi</span></div>
-          <ul id="scheduleList" class="schedule-list"></ul>
-          <p class="schedule-footer"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Saa za Afrika Mashariki (EAT)</p>
-        </section>
-        <div class="quiet-note"><svg class="icon" aria-hidden="true"><use href="#i-headphones"/></svg><p><strong>Endelea kusikiliza.</strong>Unaweza kuandika maoni na kuangalia ratiba huku ukisikiliza darsa.</p></div>
-      </aside>
-    </div>
+    <dialog id="ratiba" class="radio-dialog" aria-labelledby="scheduleTitle">
+      <div class="dialog-header"><h2 id="scheduleTitle">Ratiba</h2><form method="dialog"><button class="icon-button" aria-label="Funga ratiba"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form></div>
+      <div class="schedule-top">
+        <span id="scheduleDate"></span>
+        <label class="sr-only" for="scheduleDaySelect">Chagua siku ya ratiba</label>
+        <select id="scheduleDaySelect" class="day-select"><option value="0">Leo</option><option value="1">Kesho</option></select>
+      </div>
+      <ul id="scheduleList" class="schedule-list"></ul>
+    </dialog>
   </main>
 
-  <footer class="site-footer">
-    <svg class="footer-pattern" aria-hidden="true"><rect width="100%" height="100%" fill="url(#arabesque-tile)"/></svg>
-    <div class="container">
-      <div class="footer-main">
-        <div class="footer-brand"><img class="footer-logo" data-brand-image src="/assets/logo.webp" alt="Logo ya Masjid Omar Bin Khatwaab" width="57" height="63" loading="lazy"><div><strong data-station-name>MasjiOmar</strong><p data-mosque-name>Masjid Omar Bin Khatwaab</p><p data-station-tagline>Redio ya mtandaoni.</p></div></div>
-        <p class="arabic footer-arabic" lang="ar" dir="rtl">مسجد عمر بن الخطاب</p>
-        <nav class="footer-links" aria-label="Viungo vya mwisho"><a href="#sikiliza">Sikiliza</a><a href="#maoni">Maoni</a><a href="#ratiba">Ratiba</a></nav>
-      </div>
-      <div class="footer-bottom"><p>© <span id="copyrightYear">2026</span> MasjiOmar. Haki zote zimehifadhiwa.</p><a href="#mwanzo">Rudi juu<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
-    </div>
-  </footer>
-
-  <div id="stickyPlayer" class="sticky-player" role="region" aria-label="Player ndogo ya redio" hidden>
-    <img class="mini-logo" data-brand-image src="/assets/logo.webp" alt="MasjiOmar" width="43" height="43">
-    <div class="mini-copy"><strong id="miniProgramTitle">MasjiOmar</strong><span id="miniPlayerState">Redio ya mtandaoni</span></div>
-    <a class="icon-button" href="#sikiliza" aria-label="Rudi kwenye player"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-    <button id="miniPlayButton" class="mini-play" type="button" aria-label="Anza kusikiliza" aria-pressed="false"><svg id="miniPlayIcon" class="icon play-icon" aria-hidden="true"><use href="#i-play"/></svg><svg id="miniPauseIcon" class="icon" aria-hidden="true" hidden><use href="#i-pause"/></svg></button>
-  </div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toastMessage"></span></div>
   <dialog id="logoDialog" class="logo-dialog" aria-labelledby="logoDialogTitle">
     <div class="dialog-header"><h2 id="logoDialogTitle">Masjid Omar Bin Khatwaab</h2><button type="button" id="logoClose" class="icon-button" aria-label="Funga picha"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>

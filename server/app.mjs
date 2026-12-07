@@ -175,8 +175,8 @@ export function createApp(options = {}) {
         const name = validate.field(input.name, 'Jina lako', 2, 60);
         const text = validate.field(input.text, 'Maoni', 3, 600);
         const now = new Date().toISOString();
-        db.prepare("INSERT INTO comments (id,name,text,status,created_at,updated_at) VALUES (?,?,?,'pending',?,?)").run(randomUUID(), name, text, now, now);
-        return json(res, 201, { status: 'pending' });
+        db.prepare("INSERT INTO comments (id,name,text,status,created_at,updated_at) VALUES (?,?,?,'approved',?,?)").run(randomUUID(), name, text, now, now);
+        return json(res, 201, { status: 'approved' });
       }
       if (method === 'GET' && pathname === '/api/auth/session') {
         const current = session(req);

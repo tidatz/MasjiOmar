@@ -350,3 +350,66 @@
   .schedule-top { gap:14px; }
   .form-note { font-size:12px; }
 }
+
+/* Public radio and its listening dialogs. */
+:root {
+  --canvas: #f2f6ff;
+  --surface: #fff;
+  --surface-soft: #e7efff;
+  --ink: #112451;
+  --muted: #425a80;
+  --gold: #2459bb;
+  --gold-dark: #19468f;
+  --gold-light: #84a9f5;
+  --highlight: #fff;
+  --shadow: #d5e1f7;
+  --line: #d6e1f5;
+  --raised-small: 0 5px 16px #244a8b1a;
+  --inset: inset 0 1px 4px #244a8b18;
+  --radio-red: #c91e35;
+}
+.site-header { position: static; background: #fff; border-color: var(--line); }
+.header-inner { min-height: 72px; }
+.logo-button { width: 48px; height: 48px; }
+.brand-caption { display: none; }
+.brand-name { font-size: clamp(19px, 5vw, 25px); }
+.radio-actions { display: flex; margin-inline-start: auto; gap: 10px; }
+.radio-actions .icon-button { display: grid; color: var(--gold-dark); background: #edf3ff; }
+.hero-panel { max-width: 900px; margin: clamp(10px, 3vw, 28px) auto 32px; padding: 17px clamp(14px, 4vw, 32px) 23px; background: linear-gradient(155deg, #fff, #edf4ff); border-color: #fff; box-shadow: 0 17px 48px #244a8b16; }
+.hero-heading .mosque-arabic { margin: 0; color: var(--ink); font-size: clamp(30px, 7vw, 48px); }
+.arabesque { color: #4274c1; }
+.player-stage { height: clamp(125px, 26vw, 215px); margin-inline: 0; }
+.waveform { width: 100%; inset-inline: 0; top: 0; height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  body:has(#casterPlayer:not([hidden])) .wave-layer { animation-play-state: running; }
+}
+.player-orbit { width: clamp(82px, 14vw, 135px); height: clamp(82px, 14vw, 135px); background: #fff; box-shadow: 0 0 0 10px #3976e018, 0 10px 24px #244a8b24; }
+.player-orbit::before, .player-orbit::after { display: none; }
+.play-button, .primary-button { background: var(--radio-red); color: #fff; border-color: #ad1428; }
+.play-button { width: clamp(62px, 10vw, 91px); height: clamp(62px, 10vw, 91px); box-shadow: 0 6px 18px #9c132644; }
+.play-button:hover, .primary-button:hover { background: #aa142a; }
+body[data-player-state='playing'] .play-button { background: var(--radio-red); color: #fff; }
+.radio-program { text-align: center; padding: 10px 0 0; }
+.program-detail { display: flex; justify-content: center; align-items: center; gap: 8px; }
+.program-detail .icon { color: var(--gold); width: 20px; height: 20px; }
+#speakerLine { color: var(--muted); }
+#programTitle { overflow-wrap: anywhere; }
+.radio-program h1 { margin: 4px 0 0; font-size: clamp(21px, 4.5vw, 34px); }
+.announcement-ticker { display: flex; align-items: center; gap: 8px; max-width: 680px; margin: 16px auto 0; min-width: 0; padding: 4px 8px; border-radius: 13px; background: #e9f1ff; }
+.ticker-window { flex: 1; overflow: hidden; min-width: 0; }
+.ticker-track { display: flex; width: max-content; animation: radio-ticker 24s linear infinite; }
+.ticker-track span { padding-inline-end: 52px; white-space: nowrap; }
+.ticker-window:hover .ticker-track, .is-paused .ticker-track { animation-play-state: paused; }
+#tickerToggle { flex: 0 0 auto; background: #fff; }
+@keyframes radio-ticker { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { width: 100%; display: block; animation: none; }
+  .ticker-track span { padding: 0; white-space: normal; overflow-wrap: anywhere; }
+  #announcementRepeat, #tickerToggle { display: none; }
+}
+.radio-dialog { width: min(570px, calc(100% - 24px)); max-height: min(88dvh, 800px); margin: auto; padding: clamp(14px, 4vw, 24px); overflow: auto; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 14px 55px #11245145; }
+.radio-dialog::backdrop { background: #10284e80; }
+.radio-dialog .dialog-header { margin-bottom: 12px; }
+.radio-dialog .dialog-header h2 { font-size: 20px; }
+.radio-dialog .caster-player { width: 100%; margin-top: 0; }
+.radio-dialog .schedule-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

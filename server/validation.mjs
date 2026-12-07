@@ -61,6 +61,12 @@ export function station(value) {
       subtitle: field(program.subtitle, 'Maelezo ya mada', 0, 300)
     }
   };
+  for (const [key, options] of Object.entries({ speakerIcon: ['mic', 'person', 'none'], topicIcon: ['topic', 'lesson', 'book', 'none'] })) {
+    if (!(key in program)) continue;
+    if (!options.includes(program[key])) throw badRequest('Chagua ikoni halali ya kipindi.');
+    result.program[key] = program[key];
+  }
+  if ('showTopic' in program) result.program.showTopic = boolean(program.showTopic, 'Onyesha mada');
   if (result.streamEnabled && !result.streamUrl) throw badRequest('Weka anwani ya sauti kabla ya kuwezesha matangazo.');
   return result;
 }

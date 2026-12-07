@@ -229,9 +229,9 @@ test('Netlify/Postgres: real SQL survives malicious text and rejects invalid str
   assert.equal((await app.request('/api/comments', { method: 'POST', body: { name: 'Mgeni', text: 'x'.repeat(40000) } })).status, 413);
   const malicious = { name: "Omar'); DROP TABLE comments;--", text: '<img src=x onerror=alert(1)> Swali la jaribio.' };
   assert.equal((await app.request('/api/comments', { method: 'POST', body: malicious })).status, 201);
-  const pending = (await app.request('/api/admin/comments', { auth })).data.comments;
-  assert.equal(pending[0].name, malicious.name);
-  assert.equal(pending[0].text, malicious.text);
+  const published = (await app.request('/api/admin/comments?status=approved', { auth })).data.comments;
+  assert.equal(published[0].name, malicious.name);
+  assert.equal(published[0].text, malicious.text);
   const invalid = [
     daily('Muda si sahihi', '25:00', '26:00'), daily('Muda uliogeuzwa', '18:00', '17:00'),
     daily('Tarehe si sahihi', '08:00', '09:00', { recurrence: 'date', date: '2026-02-30' }),
@@ -275,11 +275,13 @@ test('Netlify/Postgres: moderation controls shared visibility and counts across 
   const other = app.anotherHandler();
   const submitted = await app.request('/api/comments', { method: 'POST', body: { name: 'Msikilizaji', text: 'Swali kuhusu darsa la leo.' } });
   assert.equal(submitted.status, 201);
-  assert.equal(submitted.data.status, 'pending');
+  assert.equal(submitted.data.status, 'approved');
+  assert.equal((await app.request('/api/comments', { handler: other })).data.comments[0].name, 'Msikilizaji');
+  const published = await app.request('/api/admin/comments?status=approved', { auth, handler: other });
+  assert.equal(published.data.total, 1);
+  const id = published.data.comments[0].id;
+  assert.equal((await app.request(`/api/admin/comments/${id}`, { method: 'PATCH', body: { status: 'pending' }, auth })).status, 200);
   assert.equal((await app.request('/api/comments', { handler: other })).data.comments.length, 0);
-  const waiting = await app.request('/api/admin/comments?status=pending', { auth, handler: other });
-  assert.equal(waiting.data.total, 1);
-  const id = waiting.data.comments[0].id;
   assert.equal((await app.request('/api/admin/overview', { auth })).data.stats.pendingComments, 1);
   assert.equal((await app.request(`/api/admin/comments/${id}`, { method: 'PATCH', body: { status: 'approved' }, auth })).status, 200);
   const visible = (await app.request('/api/comments', { handler: other })).data.comments;
@@ -314,15 +316,19 @@ test('Netlify/Postgres: settings, schedules, moderation and account survive a da
   const app = await fixture(t);
   const auth = await app.login();
   const station = (await app.request('/api/admin/station', { auth })).data.station;
-  await app.request('/api/admin/station', { method: 'PUT', auth, body: { ...station, announcement: 'Taarifa iliyohifadhiwa.' } });
+  await app.request('/api/admin/station', { method: 'PUT', auth, body: { ...station, announcement: 'Taarifa iliyohifadhiwa.', program: { ...station.program, speakerIcon: 'person', topicIcon: 'book', showTopic: false } } });
   await app.request('/api/admin/schedule', { method: 'POST', auth, body: daily('Darsa la kudumu', '18:00', '19:00') });
   await app.request('/api/comments', { method: 'POST', body: { name: 'Mgeni', text: 'Ujumbe wa kudumu.' } });
   await app.restart();
   assert.equal((await app.request('/api/setup/status')).data.required, false);
-  assert.equal((await app.request('/api/station')).data.station.announcement, 'Taarifa iliyohifadhiwa.');
+  const storedStation = (await app.request('/api/station')).data.station;
+  assert.equal(storedStation.announcement, 'Taarifa iliyohifadhiwa.');
+  assert.equal(storedStation.program.speakerIcon, 'person');
+  assert.equal(storedStation.program.topicIcon, 'book');
+  assert.equal(storedStation.program.showTopic, false);
   assert.equal((await app.request('/api/schedule')).data.entries[0].title, 'Darsa la kudumu');
   const nextLogin = await app.login();
-  assert.equal((await app.request('/api/admin/comments?status=pending', { auth: nextLogin })).data.total, 1);
+  assert.equal((await app.request('/api/admin/comments?status=approved', { auth: nextLogin })).data.total, 1);
 });
 
 test('Netlify/Postgres: concurrent comment rate limits are atomic and ignore forged forwarded addresses', async t => {
@@ -453,7 +459,7 @@ test('Netlify/Postgres: admin searches all comments safely across pages and stat
   assert.equal(byName.status, 200);
   assert.equal(byName.data.total, 1);
   assert.equal(byName.data.comments[0].name, 'Aisha');
-  const byBody = await app.request('/api/admin/comments?status=pending&q=ijumaa', { auth });
+  const byBody = await app.request('/api/admin/comments?status=approved&q=ijumaa', { auth });
   assert.equal(byBody.data.total, 1);
   assert.equal(byBody.data.comments[0].name, 'Hassan');
   const literal = await app.request('/api/admin/comments?status=all&q=100%25', { auth });

@@ -218,8 +218,8 @@ export function createNetlifyHandler(options = {}) {
       const name = validate.field(input.name, 'Jina lako', 2, 60);
       const text = validate.field(input.text, 'Maoni', 3, 600);
       const now = new Date().toISOString();
-      await database.query("INSERT INTO comments (id,name,text,status,created_at,updated_at) VALUES ($1,$2,$3,'pending',$4,$4)", [randomUUID(), name, text, now]);
-      return respond(201, { status: 'pending' });
+      await database.query("INSERT INTO comments (id,name,text,status,created_at,updated_at) VALUES ($1,$2,$3,'approved',$4,$4)", [randomUUID(), name, text, now]);
+      return respond(201, { status: 'approved' });
     }
 
     if (method === 'GET' && path === '/api/auth/session') {

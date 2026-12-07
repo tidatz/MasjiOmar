@@ -225,19 +225,21 @@ test('schedule CRUD persists, sorts chronologically and filters real dates, week
   assert.equal((await app.request(`/api/schedule?date=${monday}`)).data.entries.some(entry => entry.title === modified.title), true);
 });
 
-test('comments are shared durable records and remain private until approved; moderation and statistics are real', async t => {
+test('comments publish immediately and remain durable and removable by an admin', async t => {
   const app = await fixture(t);
   const auth = await app.login();
   const name = 'Msikilizaji';
   const text = 'Tafadhali eleza mada hii <img src=x onerror=alert(1)>.';
   const submitted = await app.request('/api/comments', { method: 'POST', body: { name, text, website: '' } });
   assert.equal(submitted.status, 201);
-  assert.equal(submitted.data.status, 'pending');
+  assert.equal(submitted.data.status, 'approved');
+  assert.equal((await app.request('/api/comments')).data.comments[0].text, text);
+  const published = await app.request('/api/admin/comments?status=approved&limit=20&offset=0', { auth });
+  assert.equal(published.data.total, 1);
+  assert.equal(published.data.comments[0].text, text);
+  const id = published.data.comments[0].id;
+  assert.equal((await app.request(`/api/admin/comments/${id}`, { method: 'PATCH', body: { status: 'pending' }, auth })).status, 200);
   assert.equal((await app.request('/api/comments')).data.comments.length, 0);
-  const waiting = await app.request('/api/admin/comments?status=pending&limit=20&offset=0', { auth });
-  assert.equal(waiting.data.total, 1);
-  assert.equal(waiting.data.comments[0].text, text);
-  const id = waiting.data.comments[0].id;
   assert.equal((await app.request('/api/admin/overview', { auth })).data.stats.pendingComments, 1);
   await app.restart();
   const returnedAuth = await app.login();
@@ -354,7 +356,7 @@ test('SQLite: admin searches comments by name and text with status and paginatio
   assert.equal(byName.status, 200);
   assert.equal(byName.data.total, 1);
   assert.equal(byName.data.comments[0].name, 'Aisha');
-  const byBody = await app.request('/api/admin/comments?status=pending&q=ijumaa', { auth });
+  const byBody = await app.request('/api/admin/comments?status=approved&q=ijumaa', { auth });
   assert.equal(byBody.data.total, 1);
   assert.equal(byBody.data.comments[0].name, 'Hassan');
   assert.equal((await app.request('/api/admin/comments?status=all&q=100%25', { auth })).data.total, 1);

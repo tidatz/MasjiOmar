@@ -2,7 +2,7 @@
 
 (() => {
   const $ = id => document.getElementById(id);
-  const state = { user: null, csrf: '', station: null, panel: 'overview', schedule: [], commentStatus: 'pending', commentOffset: 0, commentTotal: 0, commentLimit: 20, commentQuery: '', authenticated: false, pageRequest: 0, commentRequest: 0, scheduleRequest: 0, accessRequest: 0, accessMode: 'login' };
+  const state = { user: null, csrf: '', station: null, panel: 'overview', schedule: [], commentStatus: 'all', commentOffset: 0, commentTotal: 0, commentLimit: 20, commentQuery: '', authenticated: false, pageRequest: 0, commentRequest: 0, scheduleRequest: 0, accessRequest: 0, accessMode: 'login' };
   const dirty = new Set();
   const panels = {
     overview: { label: 'Muhtasari', eyebrow: 'KARIBU KWENYE USIMAMIZI', title: 'Muhtasari wa redio', description: 'Hali ya matangazo na shughuli za wasikilizaji, sehemu moja.' },
@@ -283,6 +283,9 @@
   function renderBroadcast() {
     const station = state.station || {}; $('streamEnabled').checked = Boolean(station.streamEnabled); $('streamUrl').value = station.streamUrl || '';
     $('programCategory').value = station.program?.category || ''; $('programTitleInput').value = station.program?.title || ''; $('programSubtitleInput').value = station.program?.subtitle || '';
+    $('speakerIconInput').value = station.program?.speakerIcon || 'mic';
+    $('topicIconInput').value = station.program?.topicIcon || 'topic';
+    $('showTopicInput').checked = station.program?.showTopic !== false;
     show('broadcastPreview', false); formError('broadcastError'); dirty.delete('broadcastForm');
   }
   $('previewBroadcast').addEventListener('click', () => {
@@ -297,7 +300,18 @@
   });
   $('broadcastForm').addEventListener('submit', async event => {
     event.preventDefault(); formError('broadcastError');
-    const patch = { streamEnabled: $('streamEnabled').checked, streamUrl: $('streamUrl').value.trim(), program: { category: $('programCategory').value.trim(), title: $('programTitleInput').value.trim(), subtitle: $('programSubtitleInput').value.trim() } };
+    const patch = {
+      streamEnabled: $('streamEnabled').checked,
+      streamUrl: $('streamUrl').value.trim(),
+      program: {
+        category: $('programCategory').value.trim(),
+        title: $('programTitleInput').value.trim(),
+        subtitle: $('programSubtitleInput').value.trim(),
+        speakerIcon: $('speakerIconInput').value,
+        topicIcon: $('topicIconInput').value,
+        showTopic: $('showTopicInput').checked
+      }
+    };
     if (!event.currentTarget.reportValidity()) return;
     if (patch.streamEnabled && !patch.streamUrl) { formError('broadcastError', 'Weka anwani ya audio stream kabla ya kuruhusu kusikiliza.'); $('streamUrl').focus(); return; }
     try { await busy(event.currentTarget, async () => { const latest = await getStation(); const result = await api('/api/admin/station', { method: 'PUT', data: { ...latest, ...patch } }); state.station = result.station; dirty.delete('broadcastForm'); renderBroadcast(); notify('Matangazo na mada vimehifadhiwa.'); }); }
